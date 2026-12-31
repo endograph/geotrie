@@ -1,0 +1,10 @@
+#!/bin/sh
+# Compile with the local rustc only. No crates, no network.
+set -eu
+cd -- "$(dirname -- "$0")"
+mkdir -p bin
+tmp="bin/geoc.$$"
+trap 'rm -f "$tmp"' EXIT
+rustc --edition 2021 -C opt-level=3 -C codegen-units=1 -C target-cpu=native \
+  -o "$tmp" src/main.rs >&2
+mv -f "$tmp" bin/geoc
