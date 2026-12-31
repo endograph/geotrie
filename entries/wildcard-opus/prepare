@@ -1,0 +1,8 @@
+#!/bin/sh
+# Compile the engine. -ffp-contract=off matters: the exact predicates and the
+# permanent address arithmetic both assume plain IEEE operations.
+set -eu
+cd "$(dirname "$0")"
+tmp="engine.tmp.$$"
+${CXX:-c++} -std=c++20 -O3 -ffp-contract=off -fno-fast-math -Wall -Wextra -pthread engine.cpp -o "$tmp"
+mv -f "$tmp" engine
