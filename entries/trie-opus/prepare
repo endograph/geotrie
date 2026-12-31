@@ -1,0 +1,8 @@
+#!/bin/sh
+# Compile with a bare Rust toolchain. No crates, no network.
+set -eu
+cd "$(dirname "$0")"
+mkdir -p target
+rustc --edition 2021 -C opt-level=3 -C panic=abort -C codegen-units=1 \
+    src/main.rs -o "target/trie-opus.$$" >&2
+mv "target/trie-opus.$$" target/trie-opus

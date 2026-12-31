@@ -1,0 +1,4 @@
+#!/bin/sh
+here=$(cd "$(dirname "$0")" && pwd)
+[ -x "$here/target/trie-opus" ] || "$here/prepare" || exit 1
+exec "$here/target/trie-opus" "$@"
