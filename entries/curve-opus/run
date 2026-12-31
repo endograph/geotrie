@@ -1,0 +1,4 @@
+#!/bin/sh
+d=${0%/*}
+[ -x "$d/bin/geocurve" ] || "$d/prepare" || exit 1
+exec "$d/bin/geocurve" "$@"
