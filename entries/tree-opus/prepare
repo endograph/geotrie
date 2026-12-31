@@ -1,0 +1,10 @@
+#!/bin/sh
+# Compile with a plain rustc. No crates, no network.
+set -eu
+cd "$(dirname "$0")"
+mkdir -p bin
+tmp="bin/treeopus.$$"
+trap 'rm -f "$tmp"' EXIT
+rustc --edition 2021 -C opt-level=3 -C codegen-units=1 -C strip=symbols \
+  -o "$tmp" src/main.rs >&2
+mv -f "$tmp" bin/treeopus

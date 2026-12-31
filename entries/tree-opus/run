@@ -1,0 +1,4 @@
+#!/bin/sh
+case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
+[ -x "$here/bin/treeopus" ] || "$here/prepare" || exit 1
+exec "$here/bin/treeopus" "$@"
