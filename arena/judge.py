@@ -10,6 +10,8 @@ import time
 
 
 def distance(a, b, x, y):
+    b = -180 if b == 180 else b
+    y = -180 if y == 180 else y
     if a == x and (abs(a) == 90 or (b-y) % 360 == 0):
         return 0.
     if abs(a) == 90 or abs(x) == 90:
