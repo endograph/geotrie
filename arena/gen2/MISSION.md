@@ -30,3 +30,33 @@ shared temp paths. No git writes or delegation. Do not alter other entries
 or harness. Avoid concurrent large runs. Parent does official timings.
 Include README with reproduction, critique of a generation 1 design,
 your change, evidence from a controlled comparison if possible, and limits.
+
+## Running a trial
+
+From repo root, with the generation 1 gt2-refs Docker image available
+(see ../refs/README.md), or its unmodified nanoflann 1.5.4 header in
+arena/gen2, use
+
+```sh
+sh arena/gen2/run.sh baseline 1000000 42 > control.csv
+sh arena/gen2/run.sh NAME 1000000 42 > trial.csv
+python3 arena/gen2/score.py control.csv trial.csv
+```
+
+On each distribution, 2,000 independent warmups precede 10,000 timed
+queries. The driver compares every answer with nanoflann, resolves
+disagreements by exhaustive search and independently scans the first 32
+queries per shape. A separate candidate-only gate checks tied distances
+and repeated sites including IDs zero and UINT32_MAX. The stock control
+runs on continuous draws and has no explicit ID tie rule.
+
+First-pass p50 and p99 include clock overhead and are quantized (about
+42 ns ticks here). A separate mean measures 10,000 individual calls under
+one timer over the same origins. Inspect that mean before treating a
+near-threshold result as credible. XYZ conversion, build and I/O are outside
+the timer. This is deliberately a different benchmark from generation 1.
+
+Use a fresh seed and paired controls for final measurements. Seed 42
+CSVs under results are development controls on Apple M4, not fixed
+denominators. Channels for the six entries are simd-neon, graph-neon,
+curve-astra, tree-astra, atlas-opus and wildcard-opus.
