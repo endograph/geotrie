@@ -5,3 +5,4 @@ __pycache__/
 /entries/hardware-neon/run
 /entries/tree-neon/bin/tree-neon
 /entries/wildcard-neon/spheraflat
+/arena/gen2/nanoflann.hpp
