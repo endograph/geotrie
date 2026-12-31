@@ -1,5 +1,7 @@
 # geotrie2
 
+[Generation 1 results](arena/GENERATION1.md) · All 18 entries passed both 100,000-point trials.
+
 Short codes where people are. Exact nearby search in one file.
 
 Imagine sending a friend a short code for a station entrance. Their phone can

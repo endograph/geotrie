@@ -11,12 +11,12 @@ from time import perf_counter_ns as clock
 from judge import fixture, lines, oracle, distance
 
 
-def trial(entry, src, index, cases, addresses, rounds):
+def trial(entry, src, index, cases, addresses, rounds, prepare=True):
     def run(*args, data=''):
         return subprocess.run(args, cwd=entry, input=data, text=True, check=True,
                               stdout=subprocess.PIPE, timeout=180).stdout.splitlines()
 
-    if (entry/'prepare').exists():
+    if prepare and (entry/'prepare').exists():
         run('./prepare')
     codes = run('./run', 'encode', data=lines(addresses))
     decoded = run('./run', 'decode', data=lines((s,) for s in codes))
@@ -82,6 +82,7 @@ def main():
     p.add_argument('--n',type=int,default=100000)
     p.add_argument('--seed',type=int,required=True)
     p.add_argument('--rounds',type=int,default=10)
+    p.add_argument('--prepared',action='store_true',help='reuse already compiled executables')
     args=p.parse_args()
     rng=random.Random(args.seed)
     rows,_,_=fixture(args.n,args.seed)
@@ -110,7 +111,7 @@ def main():
         for entry in args.entries:
             record=dict(entry=entry.name,n=args.n,seed=args.seed,rounds=args.rounds)
             try:
-                record.update(trial(entry,src,Path(tmp)/entry.name,cases,addresses,args.rounds))
+                record.update(trial(entry,src,Path(tmp)/entry.name,cases,addresses,args.rounds,not args.prepared))
             except Exception as exc:
                 record['error']=str(exc)[:300]
             print(json.dumps(record),flush=True)
