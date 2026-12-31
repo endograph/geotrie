@@ -1,0 +1,17 @@
+#!/bin/sh
+# Compile the engine. CXX, CXXFLAGS and OUT may be overridden.
+set -eu
+cd "$(dirname "$0")"
+CXX=${CXX:-c++}
+OUT=${OUT:-engine}
+case "$(uname -m)" in
+  arm64|aarch64) tune=-mcpu=native ;;
+  *) tune=-march=native ;;
+esac
+# No FP contraction and no libm call rewriting: the exact metric must perform
+# the same IEEE operations and libm calls as the reference definition.
+nb="-fno-builtin-pow -fno-builtin-sin -fno-builtin-cos -fno-builtin-asin"
+tmp="$OUT.tmp.$$"
+"$CXX" -std=c++20 -O3 $tune -ffp-contract=off -fno-math-errno $nb -Wall -Wextra \
+  ${CXXFLAGS:-} src/main.cpp -o "$tmp" -pthread >&2
+mv -f "$tmp" "$OUT"

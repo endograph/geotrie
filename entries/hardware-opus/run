@@ -1,0 +1,4 @@
+#!/bin/sh
+d=${0%/*}
+[ -x "$d/engine" ] || "$d/prepare" || exit 1
+exec "$d/engine" "$@"
