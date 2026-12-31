@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+exec "${CXX:-c++}" -std=c++17 -O3 -ffp-contract=off -fno-builtin-pow -Wall -Wextra main.cpp -o engine

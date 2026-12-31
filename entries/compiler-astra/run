@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+here=$(dirname "$0")
+if [ ! -x "$here/engine" ] || [ "$here/engine.cpp" -nt "$here/engine" ]; then "$here/prepare"; fi
+exec "$here/engine" "$@"

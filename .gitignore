@@ -1,2 +1,7 @@
 __pycache__/
 .DS_Store
+/entries/compiler-neon/run
+/entries/curve-neon/curve_neon
+/entries/hardware-neon/run
+/entries/tree-neon/bin/tree-neon
+/entries/wildcard-neon/spheraflat

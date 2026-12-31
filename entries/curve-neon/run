@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+set -eu
+if [ ! -x ./curve_neon ]; then
+    ./prepare >&2
+fi
+exec ./curve_neon "$@"

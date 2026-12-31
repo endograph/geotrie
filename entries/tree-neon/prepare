@@ -1,0 +1,24 @@
+#!/usr/bin/env sh
+set -eu
+
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+mkdir -p "$DIR/bin"
+
+CXX="${CXX:-clang++}"
+ARCH_FLAGS=""
+if "$CXX" -std=c++20 -O3 -mcpu=native -x c++ - -o /dev/null <<'EOF' 2>/dev/null
+int main() { return 0; }
+EOF
+then
+    ARCH_FLAGS="-mcpu=native"
+elif "$CXX" -std=c++20 -O3 -march=native -x c++ - -o /dev/null <<'EOF' 2>/dev/null
+int main() { return 0; }
+EOF
+then
+    ARCH_FLAGS="-march=native"
+fi
+
+"$CXX" -std=c++20 -O3 -DNDEBUG $ARCH_FLAGS \
+    -Wall -Wextra -Wpedantic \
+    "$DIR/src/main.cpp" \
+    -o "$DIR/bin/tree-neon"

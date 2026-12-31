@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+tmp=engine.$$
+trap 'rm -f "$tmp"' EXIT
+${CXX:-c++} -std=c++17 -O3 -ffp-contract=off -Wall -Wextra engine.cpp -o "$tmp"
+mv "$tmp" engine

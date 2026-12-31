@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+CXX="${CXX:-clang++}"
+ARCH_FLAGS=""
+case "$(uname -m)" in
+    arm64|aarch64)
+        if "$CXX" -mcpu=native -x c++ - -o /dev/null <<'EOF' 2>/dev/null
+int main() { return 0; }
+EOF
+        then
+            ARCH_FLAGS="-mcpu=native"
+        fi
+        ;;
+    x86_64)
+        ARCH_FLAGS="-march=native"
+        ;;
+esac
+
+"$CXX" -std=c++20 -O3 -DNDEBUG $ARCH_FLAGS -fno-exceptions -fno-rtti \
+    -Wall -Wextra -Wno-unused-function \
+    src/main.cpp -o run

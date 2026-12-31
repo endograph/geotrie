@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+BIN="$DIR/bin/geotrie"
+
+if [ ! -x "$BIN" ] || [ "$DIR/src/geotrie.cpp" -nt "$BIN" ]; then
+    "$DIR/prepare"
+fi
+
+exec "$BIN" "$@"

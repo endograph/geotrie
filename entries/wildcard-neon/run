@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ ! -x "$DIR/spheraflat" ]; then
+  "$DIR/prepare" >&2
+fi
+exec "$DIR/spheraflat" "$@"

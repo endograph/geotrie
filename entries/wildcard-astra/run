@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+if [ ! -x ./engine ] || [ engine.cpp -nt ./engine ]; then ./prepare; fi
+exec ./engine "$@"

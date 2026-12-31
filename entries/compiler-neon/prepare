@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+clang++ -O3 -std=c++20 -DNDEBUG -Wall -Wextra -o "$DIR/run" "$DIR/src/main.cpp"
