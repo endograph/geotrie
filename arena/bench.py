@@ -57,6 +57,20 @@ def trial(entry, src, index, cases, addresses, rounds):
         finally:
             if child.poll() is None:
                 child.kill()
+    # Measure batches over a live pipe to amortize scheduler/flush overhead.
+    # Keep reads concurrent with writes via communicate to avoid pipe deadlock.
+    for group in samples:
+        selected = [(q, truth) for g,q,truth in cases if g == group]
+        payload = b''.join(q for q, _ in selected) * rounds
+        before = clock()
+        replies = subprocess.run(['./run','query',str(index)], cwd=entry,
+                                 input=payload, stdout=subprocess.PIPE,
+                                 check=True, timeout=120).stdout
+        ms = (clock()-before)/1e6
+        for (_, truth), reply in zip(selected*rounds, replies.splitlines(), strict=True):
+            if list(map(int, reply.split())) != truth:
+                raise ValueError(('batch', group))
+        result.setdefault('batch_ms_including_open', {})[group] = round(ms,3)
     result['us'] = {g:[round(sorted(v)[int((len(v)-1)*p)],2) for p in (.5,.95,.99)]
                     for g,v in samples.items()}
     return result

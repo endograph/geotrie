@@ -61,3 +61,25 @@ The shifted case moves that 80% to a disjoint group. This is an optimistic
 compression test on ordered integers. It omits framing, checks, dictionary
 storage and actual geometry. Even here neither scheme saves a full character
 on average. Try shared context before standardizing an atlas.
+
+## Independent implementations
+
+See [the mission](MISSION.md) for the generation 1 protocol. Each entry
+owns its address codec, build format and search engine. From this directory
+with Python 3.10+ and the entry's native compiler available, try
+
+```sh
+(cd entries/trie-astra && ./prepare)
+python3 arena/judge.py entries/trie-astra
+python3 arena/bench.py --seed 239071 entries/trie-astra entries/tree-astra
+```
+
+The trial rebuilds each entry sequentially, shifts the cluster across the
+date line, and replaces about 40% of tokens with one of 676 new names.
+Each run checks 600 addresses and 160 distinct query results against a
+brute-force oracle. The first pass warms the reader. The next ten passes
+repeat those queries. The JSON field `us` contains p50/p95/p99 elapsed
+microseconds per request, including pipes, formatting and scheduling.
+Each group includes 32 distinct origins. Batch times include process open.
+A failing entry emits an error record. Timings on a shared host can be
+noisy. Use repeated trials before drawing architectural conclusions.
