@@ -76,16 +76,9 @@ def trial(entry, src, index, cases, addresses, rounds, prepare=True):
     return result
 
 
-def main():
-    p=argparse.ArgumentParser()
-    p.add_argument('entries',nargs='+',type=Path)
-    p.add_argument('--n',type=int,default=100000)
-    p.add_argument('--seed',type=int,required=True)
-    p.add_argument('--rounds',type=int,default=10)
-    p.add_argument('--prepared',action='store_true',help='reuse already compiled executables')
-    args=p.parse_args()
-    rng=random.Random(args.seed)
-    rows,_,_=fixture(args.n,args.seed)
+def workload(n, seed):
+    rng=random.Random(seed)
+    rows,_,_=fixture(n,seed)
     # Shift the dominant cluster across the date line and broaden the vocabulary.
     shifted=[]
     for i,a,b,t in rows:
@@ -104,6 +97,18 @@ def main():
             q=(a+.000013,b,k,r,term)
             cases.append((group,lines([q]).encode(),oracle(shifted,q)))
     rng.shuffle(cases)
+    return shifted, addresses, cases, rng
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('entries',nargs='+',type=Path)
+    p.add_argument('--n',type=int,default=100000)
+    p.add_argument('--seed',type=int,required=True)
+    p.add_argument('--rounds',type=int,default=10)
+    p.add_argument('--prepared',action='store_true',help='reuse already compiled executables')
+    args=p.parse_args()
+    shifted, addresses, cases, rng = workload(args.n, args.seed)
     rng.shuffle(args.entries)
     with tempfile.TemporaryDirectory() as tmp:
         src=Path(tmp)/'points'

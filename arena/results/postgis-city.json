@@ -1,0 +1,403 @@
+{
+  "n": 100000,
+  "seed": 752031,
+  "postgis": {
+    "version": "PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit|3.7.1",
+    "bytes": {
+      "table": 6873088,
+      "gist": 8978432,
+      "token": 712704,
+      "total": 16564224
+    },
+    "plans": {
+      "nearest": {
+        "Node Type": "Limit",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 0.66,
+        "Total Cost": 4.2,
+        "Plan Rows": 10,
+        "Plan Width": 12,
+        "Plans": [
+          {
+            "Node Type": "Incremental Sort",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 0.66,
+            "Total Cost": 4.2,
+            "Plan Rows": 10,
+            "Plan Width": 12,
+            "Sort Key": [
+              "((places.pos <-> $0))",
+              "places.id"
+            ],
+            "Presorted Key": [
+              "((places.pos <-> $0))"
+            ],
+            "Plans": [
+              {
+                "Node Type": "Limit",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 0.31,
+                "Total Cost": 3.75,
+                "Plan Rows": 10,
+                "Plan Width": 12,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Parent Relationship": "InitPlan",
+                    "Subplan Name": "InitPlan 1 (returns $0)",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 0.0,
+                    "Total Cost": 0.03,
+                    "Plan Rows": 1,
+                    "Plan Width": 32,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "queries",
+                        "Alias": "queries",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 16.5,
+                        "Plan Rows": 650,
+                        "Plan Width": 32
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "geo",
+                    "Relation Name": "places",
+                    "Alias": "places",
+                    "Startup Cost": 0.28,
+                    "Total Cost": 34470.28,
+                    "Plan Rows": 100000,
+                    "Plan Width": 12,
+                    "Order By": "(pos <-> $0)"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "common": {
+        "Node Type": "Limit",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 0.77,
+        "Total Cost": 5.27,
+        "Plan Rows": 10,
+        "Plan Width": 12,
+        "Plans": [
+          {
+            "Node Type": "Incremental Sort",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 0.77,
+            "Total Cost": 5.27,
+            "Plan Rows": 10,
+            "Plan Width": 12,
+            "Sort Key": [
+              "((places.pos <-> $0))",
+              "places.id"
+            ],
+            "Presorted Key": [
+              "((places.pos <-> $0))"
+            ],
+            "Plans": [
+              {
+                "Node Type": "Limit",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 0.31,
+                "Total Cost": 4.82,
+                "Plan Rows": 10,
+                "Plan Width": 12,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Parent Relationship": "InitPlan",
+                    "Subplan Name": "InitPlan 1 (returns $0)",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 0.0,
+                    "Total Cost": 0.03,
+                    "Plan Rows": 1,
+                    "Plan Width": 32,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "queries",
+                        "Alias": "queries",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 16.5,
+                        "Plan Rows": 650,
+                        "Plan Width": 32
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "geo",
+                    "Relation Name": "places",
+                    "Alias": "places",
+                    "Startup Cost": 0.28,
+                    "Total Cost": 21773.53,
+                    "Plan Rows": 48213,
+                    "Plan Width": 12,
+                    "Order By": "(pos <-> $0)",
+                    "Filter": "(token = 'coffee'::text)"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "rare": {
+        "Node Type": "Limit",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 204.55,
+        "Total Cost": 205.02,
+        "Plan Rows": 10,
+        "Plan Width": 12,
+        "Plans": [
+          {
+            "Node Type": "Incremental Sort",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 204.55,
+            "Total Cost": 205.02,
+            "Plan Rows": 10,
+            "Plan Width": 12,
+            "Sort Key": [
+              "((places.pos <-> $0))",
+              "places.id"
+            ],
+            "Presorted Key": [
+              "((places.pos <-> $0))"
+            ],
+            "Plans": [
+              {
+                "Node Type": "Limit",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 204.54,
+                "Total Cost": 204.57,
+                "Plan Rows": 10,
+                "Plan Width": 12,
+                "Plans": [
+                  {
+                    "Node Type": "Limit",
+                    "Parent Relationship": "InitPlan",
+                    "Subplan Name": "InitPlan 1 (returns $0)",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 0.0,
+                    "Total Cost": 0.03,
+                    "Plan Rows": 1,
+                    "Plan Width": 32,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "queries",
+                        "Alias": "queries",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 16.5,
+                        "Plan Rows": 650,
+                        "Plan Width": 32
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Sort",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 204.52,
+                    "Total Cost": 204.66,
+                    "Plan Rows": 58,
+                    "Plan Width": 12,
+                    "Sort Key": [
+                      "((places.pos <-> $0))"
+                    ],
+                    "Plans": [
+                      {
+                        "Node Type": "Bitmap Heap Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "places",
+                        "Alias": "places",
+                        "Startup Cost": 4.74,
+                        "Total Cost": 203.26,
+                        "Plan Rows": 58,
+                        "Plan Width": 12,
+                        "Recheck Cond": "(token = 'shopab'::text)",
+                        "Plans": [
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Index Name": "words",
+                            "Startup Cost": 0.0,
+                            "Total Cost": 4.73,
+                            "Plan Rows": 58,
+                            "Plan Width": 0,
+                            "Index Cond": "(token = 'shopab'::text)"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "us": {
+      "common": [
+        2804,
+        3153,
+        3235
+      ],
+      "nearest": [
+        2766,
+        3123,
+        3186
+      ],
+      "rare": [
+        28,
+        30,
+        32
+      ]
+    }
+  },
+  "city": true,
+  "trie-opus": {
+    "bytes": 1474203,
+    "build_ms": 54.71,
+    "chars": {
+      "3": 6.98,
+      "100": 5.755,
+      "10000": 3.84
+    },
+    "first_ms": 7.22,
+    "batch_ms_including_open": {
+      "nearest": 9.956,
+      "common": 9.64,
+      "rare": 11.647
+    },
+    "us": {
+      "nearest": [
+        11.71,
+        15.83,
+        16.71
+      ],
+      "common": [
+        11.62,
+        15.38,
+        16.21
+      ],
+      "rare": [
+        13.92,
+        18.5,
+        19.62
+      ]
+    }
+  },
+  "curve-opus": {
+    "bytes": 1600197,
+    "build_ms": 24.27,
+    "chars": {
+      "3": 6.995,
+      "100": 5.94,
+      "10000": 3.94
+    },
+    "first_ms": 5.22,
+    "batch_ms_including_open": {
+      "nearest": 4.933,
+      "common": 4.626,
+      "rare": 4.716
+    },
+    "us": {
+      "nearest": [
+        7.25,
+        8.92,
+        10.54
+      ],
+      "common": [
+        7.12,
+        9.08,
+        10.79
+      ],
+      "rare": [
+        7.42,
+        9.46,
+        10.67
+      ]
+    }
+  },
+  "hardware-opus": {
+    "bytes": 2254416,
+    "build_ms": 21.97,
+    "chars": {
+      "3": 6.995,
+      "100": 5.93,
+      "10000": 3.92
+    },
+    "first_ms": 4.73,
+    "batch_ms_including_open": {
+      "nearest": 4.792,
+      "common": 4.668,
+      "rare": 5.486
+    },
+    "us": {
+      "nearest": [
+        7.29,
+        8.58,
+        9.29
+      ],
+      "common": [
+        7.17,
+        8.83,
+        9.79
+      ],
+      "rare": [
+        9.5,
+        11.25,
+        11.92
+      ]
+    }
+  }
+}
