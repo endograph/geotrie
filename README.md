@@ -85,3 +85,5 @@ microseconds per request, including pipes, formatting and scheduling.
 Each group includes 32 distinct origins. Batch times include process open.
 A failing entry emits an error record. Timings on a shared host can be
 noisy. Use repeated trials before drawing architectural conclusions.
+
+[External reference trials](arena/refs/README.md) · S2, nanoflann, Lucene, Redis GEO and PostgreSQL diagnostics.

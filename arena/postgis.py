@@ -40,8 +40,40 @@ COPY queries FROM STDIN;
 for group, data, truth in cases:
     lat,lon,*_ = data.decode().split()
     sql += f"{group}\tSRID=4326;POINT({lon} {lat})\t{{{','.join(map(str,truth))}}}\n"
-sql += "\\.\nCREATE TEMP TABLE times(kind text, us float8);\n"
-for group, clause in groups.items():
+if '--diagnose' in sys.argv:
+    sql += r"""\.
+CREATE EXTENSION cube;
+CREATE FUNCTION xyz(g geography) RETURNS cube LANGUAGE sql IMMUTABLE AS $$
+SELECT cube(ARRAY[cos(a)*cos(b),cos(a)*sin(b),sin(a)])
+FROM (SELECT radians(st_y(g::geometry)) a,radians(st_x(g::geometry)) b) t $$;
+CREATE TABLE vectors AS SELECT id,xyz(pos) pos FROM places;
+CREATE INDEX vec ON vectors USING gist(pos);
+VACUUM ANALYZE vectors;
+"""
+    for table, origin in [('places','origin'),('vectors','xyz(origin)')]:
+        statement = f"""SELECT id FROM (SELECT id,pos <-> q.{origin} AS d FROM {table}
+                    ORDER BY d FETCH FIRST 10 ROWS WITH TIES) AS hits ORDER BY d,id LIMIT 10""".replace('q.xyz(origin)','xyz(q.origin)')
+        sql += f"""CREATE TEMP TABLE times_{table}(us float8);
+DO $$
+DECLARE q record; started timestamptz; got int[]; elapsed float8;
+BEGIN
+ FOR rep IN 0..5 LOOP
+  FOR q IN SELECT * FROM queries WHERE kind='nearest' LOOP
+    started:=clock_timestamp();
+    got:=ARRAY({statement});
+    elapsed:=extract(epoch FROM clock_timestamp()-started)*1000000;
+    IF got IS DISTINCT FROM q.expected THEN RAISE EXCEPTION 'wrong ordering'; END IF;
+    IF rep>0 THEN INSERT INTO times_{table} VALUES(elapsed); END IF;
+  END LOOP;
+ END LOOP;
+END $$;
+SELECT array_to_json(percentile_disc(ARRAY[0.5,0.95,0.99]) WITHIN GROUP (ORDER BY us)) FROM times_{table};
+EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON)
+SELECT id FROM {table} ORDER BY pos <-> (SELECT {origin} FROM queries WHERE kind='nearest' LIMIT 1) LIMIT 10;
+"""
+else:
+    sql += "\\.\nCREATE TEMP TABLE times(kind text, us float8);\n"
+for group, clause in ([] if "--diagnose" in sys.argv else groups.items()):
     stmt = f"""SELECT id FROM (
         SELECT id,pos <-> q.origin AS d FROM places {clause}
         ORDER BY d FETCH FIRST 10 ROWS WITH TIES
@@ -61,7 +93,7 @@ BEGIN
  END LOOP;
 END $$;
 """
-sql += """SELECT kind, count(*), percentile_disc(ARRAY[0.5,0.95,0.99]) WITHIN GROUP (ORDER BY us) FROM times GROUP BY kind;"""
+if "--diagnose" not in sys.argv: sql += """SELECT kind, count(*), percentile_disc(ARRAY[0.5,0.95,0.99]) WITHIN GROUP (ORDER BY us) FROM times GROUP BY kind;"""
 def docker(*args, **kw):
     return subprocess.check_output(['docker',*args],text=True,**kw).strip()
 
@@ -78,6 +110,14 @@ finally:
     docker('rm','-f',cid)
 version,sizes,rest=out.split('\n',2)
 plans={}
+if '--diagnose' in sys.argv:
+    for g in ['geography','cube']:
+        timing,rest=rest.split('\n',1)
+        plan,end=json.JSONDecoder().raw_decode(rest)
+        plans[g]=dict(us=json.loads(timing),example=plan)
+        rest=rest[end:].strip()
+    print(json.dumps(plans,indent=2))
+    sys.exit()
 for g in groups:
     plan,end=json.JSONDecoder().raw_decode(rest)
     plans[g]=plan[0]['Plan']

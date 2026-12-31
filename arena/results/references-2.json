@@ -1,0 +1,138 @@
+{
+  "seed": 239071,
+  "n": 99924,
+  "origins": 64,
+  "passes": 10,
+  "engines": {
+    "hardware-opus": {
+      "raw_mismatches": 0,
+      "mismatches": 0,
+      "candidate_p50_us": {
+        "common": 3.54,
+        "rare": 5.88,
+        "nearest": 3.46
+      },
+      "us": {
+        "common": [
+          3.75,
+          4.5,
+          8.54
+        ],
+        "rare": [
+          6.04,
+          7.88,
+          30.08
+        ],
+        "nearest": [
+          3.67,
+          4.42,
+          10.25
+        ]
+      }
+    },
+    "nanoflann": {
+      "raw_mismatches": 0,
+      "mismatches": 0,
+      "candidate_p50_us": {
+        "common": 5.29,
+        "rare": 4.5,
+        "nearest": 5.42
+      },
+      "us": {
+        "common": [
+          5.5,
+          8.88,
+          10.17
+        ],
+        "rare": [
+          4.71,
+          8.29,
+          11.71
+        ],
+        "nearest": [
+          5.62,
+          8.79,
+          11.04
+        ]
+      }
+    },
+    "s2": {
+      "raw_mismatches": 0,
+      "mismatches": 0,
+      "candidate_p50_us": {
+        "common": 20.08,
+        "rare": 5.79,
+        "nearest": 19.71
+      },
+      "us": {
+        "common": [
+          20.29,
+          30.38,
+          38.67
+        ],
+        "rare": [
+          6.0,
+          7.88,
+          12.12
+        ],
+        "nearest": [
+          19.96,
+          29.67,
+          38.04
+        ]
+      }
+    },
+    "lucene": {
+      "raw_mismatches": 0,
+      "mismatches": 0,
+      "candidate_p50_us": {
+        "common": 82.46,
+        "rare": 40.58,
+        "nearest": 83.71
+      },
+      "us": {
+        "common": [
+          100.42,
+          151.08,
+          198.71
+        ],
+        "rare": [
+          54.33,
+          81.5,
+          114.46
+        ],
+        "nearest": [
+          102.88,
+          159.42,
+          212.33
+        ]
+      }
+    },
+    "redis": {
+      "raw_mismatches": 10,
+      "mismatches": 0,
+      "candidate_p50_us": {
+        "common": 125.29,
+        "rare": 100.83,
+        "nearest": 146.0
+      },
+      "us": {
+        "common": [
+          147.17,
+          434.04,
+          2398.75
+        ],
+        "rare": [
+          115.75,
+          401.5,
+          437.54
+        ],
+        "nearest": [
+          165.42,
+          487.17,
+          3654.05
+        ]
+      }
+    }
+  }
+}
