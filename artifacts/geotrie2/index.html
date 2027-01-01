@@ -23,7 +23,10 @@ section{padding:26px 0;border-bottom:1px solid #c9d2c8}
 h2,summary{color:#306853}
 .lead{font-size:clamp(21px,3vw,29px);line-height:1.29;letter-spacing:-.03em;margin:12px 0 9px;font-weight:600}
 section p{max-width:810px}
-ol{padding:0;margin:14px 0 0;list-style:none;counter-reset:step}
+.pipeline{display:grid;grid-template-columns:1fr 1fr;gap:28px;counter-reset:step;margin:18px 0;font-size:15px}
+.pipeline h3{margin:0;padding:0 0 8px;border-bottom:1px solid #c9d2c8;font-size:18px;letter-spacing:-.025em}
+ol{padding:0;margin:12px 0 0;list-style:none}
+@media(max-width:720px){.pipeline{grid-template-columns:1fr;gap:20px}}
 li{counter-increment:step;display:grid;grid-template-columns:32px 1fr;align-items:baseline}
 li+li{margin-top:10px}
 li:before{content:"0" counter(step);font:13px ui-monospace,monospace;color:#39715b}
@@ -95,12 +98,27 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <p>Each extra bit per axis halves the grid spacing. With enough bits, the grid can go from miles to inches and beyond. A later GeoTrie2 prototype uses 32 bits per axis for <b>millimeter-scale spacing</b>. That’s grid resolution. Real-world accuracy still depends on the source coordinates.</p>
 </section>
 <section><h2>Inside the tree prototype</h2>
+<p class="lead">How a search for the ten nearest cafés works</p>
+<div class="pipeline">
+<div><h3>Building the index</h3>
 <ol>
-<li><p><b>Use local coordinates.</b> Each group of up to 64 points has its own scale. Three 16-bit values locate a point within the group.</p></li>
-<li><p><b>Skip irrelevant places.</b> Common terms like “coffee” occupy contiguous rows. Rare terms have separate lists or trees.</p></li>
-<li><p><b>Keep exact answers.</b> When rounding could change the order, compare the original coordinates.</p></li>
-</ol></section>
+<li><p><b>Put Earth in 3D.</b> Convert latitude and longitude to points on a unit sphere. Neighbors across the date line stay close together.</p></li>
+<li><p><b>Pack the tree into one file.</b> Split each group along its widest axis. Store each branch together so the engine can find its children by position, without pointers.</p></li>
+<li><p><b>Give each block its own scale.</b> Within a block of up to 64 places, three 16-bit coordinates take just six bytes per point. Store the original values separately.</p></li>
+<li><p><b>Group common terms.</b> Put “coffee” rows together within each block. A one-byte mask tells the search which common terms appear in each branch.</p></li>
+</ol></div>
+<div><h3>Answering the query</h3>
+<ol start="5">
+<li><p><b>Skip branches without coffee.</b> Check the mask before reading any places. For a rarer term, jump straight to its own list or tree.</p></li>
+<li><p><b>Visit promising boxes first.</b> Use vector instructions (SIMD) to compare distance bounds across 16 child boxes. Track the remaining choices at each level instead of maintaining a global priority queue.</p></li>
+<li><p><b>Cut down the shortlist.</b> Straight-line distance through the sphere gives the same ordering as surface distance. Discard points that can’t make the top ten before sorting.</p></li>
+<li><p><b>Resolve close calls.</b> Each estimate includes a rounding allowance. When the possible distance ranges overlap, use the original coordinates and the haversine formula to settle the order.</p></li>
+</ol></div>
+</div>
+<p class="evidence"><b>What made the biggest difference?</b> In a separate million-point city test, shortlisting, integer sorting and simpler tree traversal cut median search time from 1,458 to 583 ns. Turning off explicit SIMD raised it to 709 ns.</p>
+</section>
 <details><summary>Benchmarks &amp; limits</summary>
+<p><b>Tree optimizations.</b> The million-point test timed the nearest ten inside the process on an Apple M4. It took the best of 8 or 16 attempts per query, then the median across queries. These timings exclude communication overhead and aren’t directly comparable with the table.</p>
 <p><b>Geometry tests.</b> In a separate test on a flat coordinate grid, all three geometry prototypes matched an exhaustive check for 104 search windows over 100,000 synthetic objects. They also support 3D boxes and time-stamped paths. Polygon tests cover simple shapes without holes. The table measures point searches only.</p>
 <p><b>Resolution vs search radius.</b> Generation 3’s internal grid has roughly 2.1 mm spacing near the center of each projected cube face. Spacing varies across a face. The Generation 1 prototype in the table uses a separate printable address with a finest tier of 3 m. It searches the original coordinates, so that tier doesn’t limit search precision.</p>
 <p><b>One four-way test.</b> GeoTrie2 Generation 1 Hardware Opus, nanoflann 1.5.4, Google S2 0.10 and PostGIS 3.7.1. All four matched exhaustive spherical search on 32 origins with no filter, “coffee” and “shopab”. Three warm-up passes preceded ten timed passes per query. The p99 row shows the 99th percentile.</p>
