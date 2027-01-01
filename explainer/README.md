@@ -1,6 +1,6 @@
 # The explainer video
 
-`geotrie.mp4`, 76 seconds, made with [bloodshot](https://github.com/anomalyco/bloodshot) (built at `ac83b8d`).
+[`geotrie.mp4`](../docs/geotrie.mp4), 76 seconds, made with [bloodshot](https://github.com/anomalyco/bloodshot) (built at `ac83b8d`).
 
 The search on screen is recorded from the real engine: `trace.cpp` walks a real query and writes `data.blood`.
 To fit the screen it shows one place in three, blocks of 32 places instead of 256, and a jump on the

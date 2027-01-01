@@ -1,0 +1,66 @@
+index,tokyo-places.tsv,file,GeoTrie,14.7,5
+# nearest: GeoTrie starts at 50 m
+# nanoflann 3-D leaf 20
+index,tokyo-places.tsv,file,nanoflann,16.9,9
+# nanoflann 2-D leaf 20
+# nanoflann flat leaf 20
+index,tokyo-places.tsv,file,S2PointIndex,56.0,12
+index,tokyo-places.tsv,file,S2 cells, sorted,12.2,6
+# S2 cover check=1 cells 4 quick 0
+# S2 cover check=0 cells 8 quick 1
+find,tokyo-places.tsv,file,1,box,GeoTrie,50,84,292,136,12,1.233,0,4.1
+find,tokyo-places.tsv,file,1,circle,GeoTrie + distance check,50,125,250,155,12,1.000,0,4.1
+find,tokyo-places.tsv,file,1,nearest 10,GeoTrie + widening,0,583,1750,663,12,0.826,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann,50,458,1250,459,12,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann, with distances,50,417,1250,484,12,1.000,0,4.1
+find,tokyo-places.tsv,file,1,nearest 10,nanoflann,0,625,1333,632,12,0.826,0,4.1
+find,tokyo-places.tsv,file,1,box,nanoflann,50,417,1167,392,12,1.200,0,4.1
+find,tokyo-places.tsv,file,1,flat circle,nanoflann, flat map,50,292,1000,318,12,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2PointIndex,50,1291,6041,1582,12,1.000,0,4.1
+find,tokyo-places.tsv,file,1,nearest 10,S2PointIndex,0,4708,9125,4639,12,0.826,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2 cells + distance check,50,2292,3833,2176,12,1.000,0,4.1
+find,tokyo-places.tsv,file,1,box,S2 cells,50,666,875,574,12,15.061,0,4.1
+find,tokyo-places.tsv,file,1,box,GeoTrie,200,208,625,225,103,1.225,0,4.1
+find,tokyo-places.tsv,file,1,circle,GeoTrie + distance check,200,250,1000,314,103,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann,200,1166,5375,1396,103,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann, with distances,200,1125,5458,1435,103,1.000,0,4.1
+find,tokyo-places.tsv,file,1,box,nanoflann,200,958,4208,1120,103,1.212,0,4.1
+find,tokyo-places.tsv,file,1,flat circle,nanoflann, flat map,200,792,3583,953,103,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2PointIndex,200,6042,39584,8019,103,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2 cells + distance check,200,2584,5000,2447,103,1.000,0,4.1
+find,tokyo-places.tsv,file,1,box,S2 cells,200,750,1458,725,103,14.212,0,4.1
+find,tokyo-places.tsv,file,1,box,GeoTrie,500,375,1250,411,439,1.216,0,4.1
+find,tokyo-places.tsv,file,1,circle,GeoTrie + distance check,500,542,3375,780,439,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann,500,2625,15500,3532,439,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann, with distances,500,2625,15958,3600,439,1.000,0,4.1
+find,tokyo-places.tsv,file,1,box,nanoflann,500,2084,13625,2961,439,1.212,0,4.1
+find,tokyo-places.tsv,file,1,flat circle,nanoflann, flat map,500,1875,11500,2596,439,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2PointIndex,500,17750,154250,27540,439,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2 cells + distance check,500,3125,8583,3138,439,1.000,0,4.1
+find,tokyo-places.tsv,file,1,box,S2 cells,500,959,2209,1088,439,10.505,0,4.1
+find,tokyo-places.tsv,file,1,box,GeoTrie,2000,1583,3625,1534,5146,1.206,0,4.1
+find,tokyo-places.tsv,file,1,circle,GeoTrie + distance check,2000,4708,13250,5183,5146,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann,2000,18208,58458,20701,5146,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,nanoflann, with distances,2000,18833,61167,21088,5146,1.000,0,4.1
+find,tokyo-places.tsv,file,1,box,nanoflann,2000,16125,55000,19257,5146,1.205,0,4.1
+find,tokyo-places.tsv,file,1,flat circle,nanoflann, flat map,2000,13583,50500,16676,5146,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2PointIndex,2000,191958,754958,234426,5146,1.000,0,4.1
+find,tokyo-places.tsv,file,1,circle,S2 cells + distance check,2000,11417,29166,11368,5146,1.000,0,4.1
+find,tokyo-places.tsv,file,1,box,S2 cells,2000,4041,5166,3582,5146,8.777,0,4.1
+find,tokyo-places.tsv,file,1,box,GeoTrie,10000,7708,10875,6517,61636,1.139,0,4.2
+find,tokyo-places.tsv,file,1,circle,GeoTrie + distance check,10000,57875,67375,51646,61636,1.000,0,4.2
+find,tokyo-places.tsv,file,1,circle,nanoflann,10000,245625,293875,211058,61636,1.000,0,4.2
+find,tokyo-places.tsv,file,1,circle,nanoflann, with distances,10000,255500,300541,217394,61636,1.000,0,4.2
+find,tokyo-places.tsv,file,1,box,nanoflann,10000,220917,267541,197735,61636,1.139,0,4.2
+find,tokyo-places.tsv,file,1,flat circle,nanoflann, flat map,10000,213917,256042,183257,61636,1.000,0,4.2
+find,tokyo-places.tsv,file,1,circle,S2PointIndex,10000,4078666,5143334,3592855,61636,1.000,0,4.2
+find,tokyo-places.tsv,file,1,circle,S2 cells + distance check,10000,66708,197041,67033,61636,1.000,0,4.2
+find,tokyo-places.tsv,file,1,box,S2 cells,10000,8041,8875,7843,61636,1.825,0,4.2
+change,tokyo-places.tsv,file,1,GeoTrie,add,59,0,291,57083
+change,tokyo-places.tsv,file,1,GeoTrie,remove,79,42,84,5583
+change,tokyo-places.tsv,file,1,S2PointIndex,add,156,125,333,10125
+change,tokyo-places.tsv,file,1,S2PointIndex,remove,164,125,334,7208
+index,tokyo-places.tsv,file,nanoflann incremental,172.7,18
+search500,tokyo-places.tsv,file,1,nanoflann incremental 6814,nanoflann 3274,GeoTrie + check 816
+change,tokyo-places.tsv,file,1,nanoflann incremental,add,334,250,1167,23084
+change,tokyo-places.tsv,file,1,nanoflann incremental,remove,34808,34875,72417,131917

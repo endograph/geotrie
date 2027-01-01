@@ -4,7 +4,7 @@
 A fresh take on the [2014 GeoTrie](https://github.com/endograph/geotrie/tree/legacy): sorted interleaved
 keys, where everything sharing a prefix sits together.
 
-[Watch how it works](explainer/geotrie.mp4), 76 seconds.
+[Landing page and video](https://endograph.github.io/geotrie/) · [Page source](docs/index.html)
 
 For the ten nearest places, in order, see GeoCell on the [geocell branch](https://github.com/endograph/geotrie/tree/geocell).
 The 2014 version is on the [legacy branch](https://github.com/endograph/geotrie/tree/legacy).
@@ -119,6 +119,19 @@ After moving every place once, 2 km searches were 18% slower and the index took 
 
 Every area, engine and percentile: [results/report.md](results/report.md).
 
+### Against nanoflann and S2
+
+The same streets, best of five tries, p50 / p99 in µs, medians of three seeds ([versus.sh](versus.sh), `results/versus-*`):
+
+| | 50 m | 500 m | 2 km | Ten nearest | Add | Bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| **GeoTrie**, exact circle | 0.29 / 0.79 | 4.8 / 11 | 40 / 76 | 0.58 / 2.0 | 0.12 | 14.3 |
+| nanoflann 2.1.1 | 0.67 / 2.0 | 11 / 29 | 97 / 165 | 0.67 / 1.4 | 0.50 | 10.5 and your points |
+| S2, the faster of two ways | 4.4 / 15 | 15 / 29 | 60 / 138 | 6.5 / 13 | 0.34 | 55.2 |
+
+GeoTrie's times include checking each distance against your own coordinates. On a flat city map in 32-bit floats,
+nanoflann takes 7.9 µs at 500 m. Its adds use the updatable tree, 172 bytes a place and about three times slower to search.
+
 ### Reading these fairly
 
 - Percentiles are across queries, each at its best of five tries (two for the full scan, SQLite and
@@ -178,6 +191,7 @@ sh test.sh                                           # seconds
 TOKYO=/dir/with/tsvs sh bench.sh find tokyo-streets 1  # under a minute. SHOW=1 prints instead of saving
 TOKYO=/dir/with/tsvs sh all.sh                       # everything in results/, about ten minutes
 python3 report.py > results/report.md
+TOKYO=/dir/with/tsvs sh versus.sh tokyo-streets 1     # against nanoflann and S2, about a minute
 ```
 
 The benchmark needs Homebrew's abseil and sqlite, cmake, and git to fetch LevelDB. The Tokyo files come

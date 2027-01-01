@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="How GeoTrie finds every place in an area without checking them all. Watch the search, step by step, and see the benchmarks.">
+<meta name="theme-color" content="#030609">
+<meta property="og:image" content="https://endograph.github.io/geotrie/earth.jpg">
+<title>GeoTrie — Everything in an area</title>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<div class="banner">an earth tool, in the <a href="https://blood-lang.org/">blood multiverse ↗</a></div>
+<main>
+<header>
+<div class="intro">
+<div class="label">Area search</div>
+<h1>Geo<em>Trie</em></h1>
+<p>What’s around here?</p>
+<p>GeoTrie finds every place in an area without checking every place on Earth.</p>
+<nav><a href="#method">How it works ↓</a><a href="#results">Benchmarks ↓</a><a href="https://github.com/endograph/geotrie">Source ↗</a></nav>
+</div>
+<div class="instrument">
+<div class="planet">
+<canvas tabindex="0" role="button" aria-haspopup="dialog" aria-label="Play the explainer video"></canvas>
+</div>
+<div class="controls">
+<div class="transport">
+<button id="replay" title="Replay the cut" aria-label="Replay the cut"><svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 2 6M3 3v6h6"/></svg></button>
+<button id="sound" type="button" aria-label="Impact sound" aria-pressed="false" title="Enable sound and replay">
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h3l5-4v14l-5-4H2Z"/>
+<path class="mute" d="m13 8 5 5m0-5-5 5"/><path class="waves" d="M13 7a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></svg>
+</button>
+<button id="less" aria-label="Decrease resolution">−</button>
+<output id="grid" aria-label="Grid resolution"></output>
+<button id="more" aria-label="Increase resolution">+</button>
+<button id="cinema" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3l11 7-11 7Z"/></svg>Play video</button>
+</div>
+<div class="hint">
+<span>Drag to spin · Hover or hold to refine</span>
+</div>
+</div>
+<aside class="volcano-info" aria-label="Volcano details" hidden>
+  <button type="button" aria-label="Previous volcano" hidden>←</button>
+  <div class="volcano-line">
+    <a target="_blank" rel="noopener"></a><span></span>
+  </div>
+  <button type="button" aria-label="Next volcano" hidden>→</button>
+</aside>
+</div>
+</header>
+<dialog id="theater" aria-label="Explainer video">
+  <div class="screen">
+    <button id="exit-cinema">← Back</button>
+    <video src="geotrie.mp4" poster="poster.jpg" preload="none" controls playsinline></video>
+  </div>
+</dialog>
+<script src="cinema.js"></script>
+<script src="volcanoes.js"></script>
+<script src="earth-strip.js"></script>
+<script src="hero.js"></script>
+<section id="results">
+<h2>Benchmark · Tokyo</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Benchmark comparison">
+<table>
+<caption>Searching 1,016,439 real street points · Times in µs</caption>
+<thead><tr><th scope="col">Search</th><th scope="col">GeoTrie</th><th scope="col">nanoflann</th><th scope="col">Google S2</th></tr></thead>
+<tbody>
+<tr><th scope="row">Within 50 m · median</th><td><b>0.29</b></td><td>0.67</td><td>4.38</td></tr>
+<tr><th scope="row">Within 500 m · median</th><td><b>4.83</b></td><td>10.71</td><td>14.67</td></tr>
+<tr><th scope="row">Within 500 m · p99</th><td><b>11.42</b></td><td>28.83</td><td>29.08</td></tr>
+<tr><th scope="row">Within 2 km · median</th><td><b>40.25</b></td><td>97.29</td><td>60.21</td></tr>
+<tr><th scope="row">Rough 500 m · median</th><td><b>1.17</b></td><td>10.58</td><td>3.58</td></tr>
+<tr><th scope="row">Ten nearest · p99</th><td>2.00</td><td><b>1.42</b></td><td>13.42</td></tr>
+<tr><th scope="row">Add a place · mean</th><td><b>0.12</b></td><td>0.50</td><td>0.34</td></tr>
+<tr><th scope="row">Index bytes per place</th><td>14.3</td><td><b>10.5</b></td><td>55.2</td></tr>
+</tbody></table>
+</div><footer><b>GeoTrie found everything within 500 m in less than half nanoflann’s time.</b><br>Amber marks the lowest number in each row. “Rough” may include places just outside the circle. The other searches are exact.</footer>
+<a class="notes" href="#limits">Test conditions and limits ↓</a>
+</section>
+<section id="method"><h2>How it works</h2>
+<p class="lead">Keep neighbors together, and most of the map can be skipped.</p>
+<p>A computer reads memory in a line, but a map has two directions. GeoTrie puts places in an order that keeps most neighbors close together, then cuts that line into blocks. A search only opens the blocks its area touches.</p>
+<div class="layouts">
+<article>
+<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+<path d="M22 4v72M40 4v72M58 4v72M4 22h72M4 40h72M4 58h72" stroke="#32404d"/>
+<path d="M13 67H31L13 49H31L49 67H67L49 49H67L13 31H31L13 13H31L49 31H67L49 13H67" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="13" cy="67" r="4" fill="currentColor"/><circle cx="67" cy="13" r="4" fill="currentColor"/>
+</svg>
+<p><b>A key made of cuts</b>Cut the map in half again and again. Each cut adds a bit to a place’s key: north or south, then east or west. Sorting by key traces this zigzag. The globe wears its smoother cousin, the Hilbert curve.</p>
+</article>
+<article>
+<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+<g stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="68" height="68" rx="3"/><path d="M40 6v68M6 40h68M57 40v34M40 57h34M48.5 57v17M40 65.500h17"/><rect x="40" y="57" width="17" height="17" fill="#6a441b" stroke="none"/><path d="M48.5 57v17M40 65.500h17"/></g>
+<g fill="currentColor"><circle cx="17" cy="19" r="2.3"/><circle cx="29" cy="30" r="2.3"/><circle cx="62" cy="21" r="2.3"/><circle cx="18" cy="58" r="2.3"/><circle cx="31" cy="50" r="2.3"/><circle cx="49" cy="48" r="2.3"/><circle cx="65" cy="49" r="2.3"/><circle cx="67" cy="66" r="2.3"/><circle cx="44" cy="61" r="1.7"/><circle cx="53" cy="61" r="1.7"/><circle cx="44" cy="70" r="1.7"/><circle cx="53" cy="70" r="1.7"/></g>
+</svg>
+<p><b>Blocks that fit the crowd</b>Each block covers one cell of the map and holds up to 256 places. A busy street gets tiny cells. A quiet mountainside might need just one.</p>
+</article>
+</div>
+<p class="evidence">The blocks matter. Searching the sorted line without them read five to eight places for every one wanted and took <b>three to four times as long</b>.</p>
+</section>
+<section class="region">
+<svg viewBox="0 0 172 128" role="img" aria-label="A search area drawn over map cells. One cell is entirely inside, the cells around it cross the edge, and the rest are outside.">
+<g fill="#6a441b"><path d="M43 32h86v64H43Z" fill-opacity=".55"/><path d="M64.5 48h43v32h-43Z" fill="#c9853d"/></g>
+<path d="M43 0v128M86 0v48M86 80v48M129 0v128M0 32h172M0 64h64.500M107.5 64H172M0 96h172M64.5 32v64M107.5 32v64M43 48h86M43 80h86" stroke="#3b4a59" stroke-width="1.5" fill="none"/>
+<rect x="53" y="41" width="66" height="47" fill="none" stroke="#ffbf66" stroke-width="2" stroke-dasharray="5 3"/>
+</svg>
+<div><h2>Inside or on the edge</h2>
+<p class="lead">The bigger the area, the less there is to check.</p>
+<p>If a block lies entirely inside the area, GeoTrie copies all of it without looking at a single place. Only blocks on the edge need checking, and one instruction tests 16 places at a time.</p></div>
+</section>
+<section><h2>Coarse on purpose</h2>
+<p class="lead">Nothing inside the area is missed.</p>
+<p>GeoTrie searches boxes. For a circle it returns everything in the box around it, about 1.25 places for each one you want. Need an exact circle? Check the distance of what comes back. The exact times above include that step.</p>
+<p style="margin-top:10px"><b>Keys are precise, even if searches are rough.</b> 32 bits for each direction pins every place to within a centimeter. Like many tools, GeoTrie treats Earth as a sphere, so add 1% to the radius if you need true ground distances.</p>
+</section>
+<section><h2>Inside GeoTrie</h2>
+<p class="lead">How a search for everything within 500 m works</p>
+<div class="pipeline">
+<div><h3>Building the index</h3>
+<ol>
+<li><p><b>Give every place a key.</b> Turn latitude and longitude into whole numbers and weave their bits together, one from each in turn.</p></li>
+<li><p><b>Sort by key.</b> Places that share the start of a key share a patch of the map, so they end up side by side in memory.</p></li>
+<li><p><b>Cut the line into blocks.</b> Split any cell with more than 256 places. Shrink each block to the smallest cell that holds all its places.</p></li>
+<li><p><b>Keep two small bytes.</b> The block already knows its cell. Each place only adds one byte for how far up it is and one for how far across.</p></li>
+</ol></div>
+<div><h3>Answering the query</h3>
+<ol start="5">
+<li><p><b>Find the first block.</b> Draw a box around the circle and look up where its southwest corner falls on the line.</p></li>
+<li><p><b>Walk along the line.</b> Copy blocks that are fully inside. In blocks on the edge, compare the two small bytes of 16 places at once.</p></li>
+<li><p><b>Jump the gaps.</b> The line wanders out of the box and back in. After 16 misses in a row, work out where it returns and skip straight there.</p></li>
+<li><p><b>Change it any time.</b> Order within a block doesn’t matter. A new place goes on the end. When one leaves, the last place fills the hole.</p></li>
+</ol></div>
+</div>
+<p class="evidence"><b>Where does it lose?</b> If places are spread evenly, a plain grid can be up to four times faster. Compared with a packed R-tree, which can’t cheaply add or remove places, GeoTrie is typically 1.3 to 1.4 times faster. For a ranked list of the ten nearest, use <a href="https://github.com/endograph/geotrie/tree/geocell">GeoCell</a>.</p>
+</section>
+<details id="limits"><summary>Benchmarks &amp; limits</summary>
+<p><b>The test.</b> OpenStreetMap street points in Tokyo, with circles drawn around randomly chosen points. One thread on an Apple M4. Each search counts its best of five tries. The table shows the middle result of three runs, each with 1,000 searches, or 400 at 2 km. The p99 rows show the slowest 1%. A sample of searches was checked against a full scan, with no errors.</p>
+<p><b>nanoflann 2.1.1.</b> It measures straight-line distance on a unit sphere, with its best block size of four. Each number is the faster of its ways to collect results. On a flat city map with smaller numbers, which only works for one region, it took 7.88 µs within 500 m. Its bytes leave out your own array of coordinates, which it needs. Adding uses its updatable tree, which took 172 bytes per place and searched about three times slower.</p>
+<p><b>Google S2.</b> Each search time is the faster of its ready-made point index and a sorted list of S2 cells we wrote. Adding and bytes are for the point index. S2 also handles shapes, lines and regions, which this test doesn’t cover.</p>
+<p><b>Rough searches.</b> GeoTrie and nanoflann return the box around the circle, about 1.25 places per place wanted. S2’s cells were tuned for speed and returned 3.4.</p>
+<p><b>Ten nearest.</b> GeoTrie has no built-in version. The test widens a circle until it holds ten places, then ranks them.</p>
+<p><b>What it can’t do.</b> It stores points, not roads or buildings. It lives in memory and runs on arm64 only. Searches can run side by side, but not during a change.</p>
+<p><b>The video.</b> The search is recorded from the real engine. To fit the screen it shows a third of the places, 32 to a block instead of 256, and jumps on the third miss instead of the 17th.</p>
+<p><b>Check it yourself.</b> The <a href="https://github.com/endograph/geotrie">repository</a> has the code, tests and every raw result.</p>
+</details>
+<footer class="end"><a href="#top">GeoTrie ↑</a><a href="https://www.openstreetmap.org/copyright">Map data · © OpenStreetMap contributors ↗</a><a href="https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_atmos_2048.jpg">Earth texture · three.js ↗</a></footer>
+</main></body></html>

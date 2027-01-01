@@ -1,0 +1,54 @@
+index,world,curve,GeoTrie,14.5,8
+# nearest: GeoTrie starts at 800 m
+# nanoflann 3-D leaf 40
+index,world,curve,nanoflann,10.6,61
+index,world,curve,S2PointIndex,52.2,76
+index,world,curve,S2 cells, sorted,22.4,35
+# S2 cover check=1 cells 8 quick 1
+# S2 cover check=0 cells 8 quick 1
+find,world,curve,1,box,GeoTrie,50,166,500,120,1,1.403,0,4.0
+find,world,curve,1,circle,GeoTrie + distance check,50,83,208,129,1,1.000,0,4.0
+find,world,curve,1,nearest 10,GeoTrie + widening,0,917,2958,982,1,9.677,0,4.0
+find,world,curve,1,circle,nanoflann,50,458,1083,295,1,1.000,0,4.0
+find,world,curve,1,circle,nanoflann, with distances,50,291,417,280,1,1.000,0,4.0
+find,world,curve,1,nearest 10,nanoflann,0,833,1666,758,1,9.677,0,4.0
+find,world,curve,1,circle,S2PointIndex,50,333,792,262,1,1.000,0,4.0
+find,world,curve,1,nearest 10,S2PointIndex,0,6958,12500,6661,1,9.677,0,4.0
+find,world,curve,1,circle,S2 cells + distance check,50,1167,2583,601,1,1.000,0,4.0
+find,world,curve,1,box,S2 cells,50,583,875,532,1,2.468,0,4.0
+find,world,curve,1,box,GeoTrie,200,84,250,120,2,1.356,0,4.0
+find,world,curve,1,circle,GeoTrie + distance check,200,125,167,134,2,1.000,0,4.0
+find,world,curve,1,circle,nanoflann,200,292,625,297,2,1.000,0,4.0
+find,world,curve,1,circle,nanoflann, with distances,200,291,542,299,2,1.000,0,4.0
+find,world,curve,1,circle,S2PointIndex,200,333,1666,373,2,1.000,0,4.0
+find,world,curve,1,circle,S2 cells + distance check,200,667,1417,646,2,1.000,0,4.0
+find,world,curve,1,box,S2 cells,200,625,1000,614,2,13.593,0,4.0
+find,world,curve,1,box,GeoTrie,500,125,292,132,4,1.487,0,4.0
+find,world,curve,1,circle,GeoTrie + distance check,500,125,250,151,4,1.000,0,4.0
+find,world,curve,1,circle,nanoflann,500,333,791,343,4,1.000,0,4.0
+find,world,curve,1,circle,nanoflann, with distances,500,292,709,343,4,1.000,0,4.0
+find,world,curve,1,circle,S2PointIndex,500,500,4583,788,4,1.000,0,4.0
+find,world,curve,1,circle,S2 cells + distance check,500,750,1958,744,4,1.000,0,4.0
+find,world,curve,1,box,S2 cells,500,666,1042,664,4,24.169,0,4.0
+find,world,curve,1,box,GeoTrie,2000,208,833,176,76,1.295,0,4.0
+find,world,curve,1,circle,GeoTrie + distance check,2000,167,1209,234,76,1.000,0,4.0
+find,world,curve,1,circle,nanoflann,2000,625,4125,667,76,1.000,0,4.0
+find,world,curve,1,circle,nanoflann, with distances,2000,583,4459,781,76,1.000,0,4.0
+find,world,curve,1,circle,S2PointIndex,2000,2541,40125,4457,76,1.000,0,4.0
+find,world,curve,1,circle,S2 cells + distance check,2000,1417,14583,1796,76,1.000,0,4.0
+find,world,curve,1,box,S2 cells,2000,792,3083,846,76,23.078,0,4.0
+find,world,curve,1,box,GeoTrie,10000,708,6167,610,1526,1.225,0,4.0
+find,world,curve,1,circle,GeoTrie + distance check,10000,709,15583,1619,1526,1.000,0,4.0
+find,world,curve,1,circle,nanoflann,10000,2750,76875,6634,1526,1.000,0,4.0
+find,world,curve,1,circle,nanoflann, with distances,10000,2125,69458,6274,1526,1.000,0,4.0
+find,world,curve,1,circle,S2PointIndex,10000,19333,979833,77344,1526,1.000,0,4.0
+find,world,curve,1,circle,S2 cells + distance check,10000,5209,90250,8486,1526,1.000,0,4.0
+find,world,curve,1,box,S2 cells,10000,1167,8958,1672,1526,6.950,0,4.0
+change,world,curve,1,GeoTrie,add,120,42,667,758542
+change,world,curve,1,GeoTrie,remove,108,83,292,9042
+change,world,curve,1,S2PointIndex,add,363,333,709,17250
+change,world,curve,1,S2PointIndex,remove,301,250,542,9000
+index,world,curve,nanoflann incremental,172.2,143
+search500,world,curve,1,nanoflann incremental 394,nanoflann 369,GeoTrie + check 164
+change,world,curve,1,nanoflann incremental,add,495,458,1125,470208
+change,world,curve,1,nanoflann incremental,remove,10142,7542,33458,41708
