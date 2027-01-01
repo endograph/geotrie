@@ -16,7 +16,7 @@ caption{text-align:left;font-size:15px;margin:30px 0 13px;color:#e1ede4}
 th,td{text-align:right;padding:11px 8px;border-bottom:1px solid #36554e}
 th:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
 thead th{font-size:14px;color:#bcd3c9}tbody th{font-weight:450}
-td b{color:#ccfa76}td span{font:11px ui-monospace,monospace;display:block;color:#bcd3c9}
+td b{color:#ccfa76}
 header footer{font-size:13px;color:#bcd3c9;margin-top:13px}header footer b{color:#ccfa76}
 header svg{height:192px;width:308px;top:-52px;right:0}
 section{padding:26px 0;border-bottom:1px solid #c9d2c8}
@@ -28,7 +28,7 @@ li{counter-increment:step;display:grid;grid-template-columns:32px 1fr;align-item
 li+li{margin-top:10px}
 li:before{content:"0" counter(step);font:13px ui-monospace,monospace;color:#39715b}
 details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margin:12px 0}
-@media(max-width:680px){main{padding-inline:20px}header main{padding-block:23px}header svg{right:-115px;width:300px;opacity:.55}table{font-size:clamp(11px,3.1vw,15px)}th,td{padding:10px 4px;letter-spacing:-.025em}thead th{font-size:clamp(10px,2.8vw,14px)}th:first-child{width:26%}td span{font-size:10px}caption,header footer{font-size:12px}caption{margin:21px 0 9px}header main{padding-inline:12px}header svg{right:-53px;top:-65px;width:220px}small{font-size:10px}section{padding:22px 0}li{grid-template-columns:28px 1fr}body{font-size:15px}}
+@media(max-width:680px){main{padding-inline:20px}header main{padding-block:23px}header svg{right:-115px;width:300px;opacity:.55}table{font-size:clamp(11px,3.1vw,15px)}th,td{padding:10px 4px;letter-spacing:-.025em}thead th{font-size:clamp(10px,2.8vw,14px)}th:first-child{width:26%}caption,header footer{font-size:12px}caption{margin:21px 0 9px}header main{padding-inline:12px}header svg{right:-53px;top:-65px;width:220px}small{font-size:10px}section{padding:22px 0}li{grid-template-columns:28px 1fr}body{font-size:15px}}
 .layouts{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}
 .layouts article{display:flex;gap:14px;align-items:center;font-size:15px}
 .layouts b{display:block;margin-bottom:3px}
@@ -52,9 +52,9 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <tr><th scope="row">Nearest · p99</th><td><b>3.67</b></td><td>4.58</td><td>18.88</td><td>3,106.83</td></tr>
 <tr><th scope="row">Common term · median</th><td><b>2.92</b></td><td>4.12</td><td>13.75</td><td>2,598.62</td></tr>
 <tr><th scope="row">Rare term · median</th><td>4.83</td><td><b>3.62</b></td><td>4.75</td><td>54.67</td></tr>
-<tr><th scope="row">Bytes per point</th><td>22.5<span>Disk</span></td><td>78.7<span>RAM</span></td><td>82.9<span>RAM</span></td><td>165.5<span>Disk</span></td></tr>
+<tr><th scope="row">Bytes per point</th><td><b>22.5</b></td><td>78.7</td><td>82.9</td><td>165.5</td></tr>
 </tbody></table>
-<footer><b>Green marks the fastest time.</b> All four returned the same ordered results. Disk and RAM sizes measure different resources.</footer>
+<footer><b>GeoTrie2’s index was 28.6% the size of nanoflann’s (71.4% fewer bytes).</b><br>Green marks the lowest number in each row. All four returned the same ordered results.</footer>
 </main></header>
 <main><section><h2>The breakthrough</h2>
 <p class="lead">Read less data to find the same ten places.</p>
@@ -105,7 +105,7 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <p><b>Resolution vs search radius.</b> Generation 3’s internal grid has roughly 2.1 mm spacing near the center of each projected cube face. Spacing varies across a face. The Generation 1 prototype in the table uses a separate printable address with a finest tier of 3 m. It searches the original coordinates, so that tier doesn’t limit search precision.</p>
 <p><b>One four-way test.</b> GeoTrie2 Generation 1 Hardware Opus, nanoflann 1.5.4, Google S2 0.10 and PostGIS 3.7.1. All four matched exhaustive spherical search on 32 origins with no filter, “coffee” and “shopab”. Three warm-up passes preceded ten timed passes per query. The p99 row shows the 99th percentile.</p>
 <p><b>What the clock includes.</b> Each request went through a local pipe to a persistent Linux client on Apple M4. PostGIS also used a local database socket and prepared SQL with a geography index. These are end-to-end timings for a small synthetic workload.</p>
-<p><b>Footprint.</b> GeoTrie2 counts its static file. PostGIS counts its table and spatial and token indexes. The two in-memory libraries count the global and two term-specific indexes, including point storage. None measures whole-process memory.</p>
+<p><b>Footprint.</b> GeoTrie2 counts its memory-mapped file on disk. PostGIS counts its table and indexes on disk. For nanoflann and Google S2 we counted the global and two term-specific indexes in RAM, including points. The percentage uses unrounded byte totals. It compares index sizes, not total RAM use.</p>
 <p><b>Curve vs tree.</b> In two earlier Apple M4 trials, Curve Opus took 7.71 and 7.83 µs at the median, versus 7.54 and 7.46 µs for Hardware Opus. Each timed ten passes over 32 origins, including local process communication. The prototypes differed in more than layout, so these results don’t isolate the contribution of any one optimization.</p>
 <p><b>Later prototype.</b> In a separate 1M-point urban test, Generation 4 precomputed candidate lists per cell. Its median latency was 167 ns vs 1,833 ns for nanoflann. Only one of 27 trials cleared 10× at both median and p99.</p>
 </details></main></body></html>
