@@ -14,7 +14,8 @@ size_t n = places.searchLabel(earth::spot(35.69, 139.70), names.find("coffee"), 
                               earth::chord2(500)); // meters
 ```
 
-Answers are row numbers, nearest first, ties to the lower row. The places must
+Answers are row numbers, nearest first, ties to the lower row. Slots past the
+returned count are unspecified. The places must
 outlive the index. Static, in memory, arm64 only. Distances are on a sphere.
 
 ## How a search runs
@@ -39,5 +40,6 @@ the unit sphere are refused. Origins off it are answered by the tree.
 | `cells.h`, `cells_build.h`, `geometry.inc`, `networks.h` | cell records, from `gen4/opus` |
 | `test.sh` | exactness, optimized and sanitized, about 20 s |
 | `trial.sh`, `entry.cpp`, `score.py` | the target benchmark |
+| `real.sh`, `osm.cpp`, `real.cpp` | real places and streets from OpenStreetMap |
 | `paths.cpp` | how often each step answers, and what it costs |
 | `run.sh`, `bench.cpp` | the shared tree against Generation 4's |

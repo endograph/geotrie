@@ -65,7 +65,8 @@ public:
     }
     Places(const Places&) = delete; Places& operator=(const Places&) = delete;
     size_t bytes() const { size_t b = sizeof *this - sizeof tree + tree.bytes() + atlases.capacity() * sizeof(Atlas) + charts.capacity() * sizeof charts[0] + chart.capacity() * 4; for (auto& c : charts) b += c->bytes(); return b; }
-    // Up to ten rows with squared chord <= r2, in (squared chord, row) order.
+    // Up to ten rows with squared chord <= r2, in (squared chord, row) order. Returns how
+    // many; slots of `out` past that are unspecified.
     EARTH_INLINE size_t search(const Spot& q, u32 out[10], double r2 = INFINITY) const {
         if (__builtin_expect(all.dir != nullptr && onSphere(q) && r2 >= 0, 1)) { int got = within(all, locate(q.data()), q, r2, out); if (__builtin_expect(got >= 0, 1)) return size_t(got); }
         return tree.search(q, out, r2);
