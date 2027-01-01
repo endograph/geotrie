@@ -1,0 +1,40 @@
+mixed
+cap 32 credit 4 fan 16: build 0.105s 175.9 B/object | hits 16.8 nodes 12.2 blocks 28.0 asked 5.26 bulk blocks 0.0 | R-tree pack 0.014s 40.6 B/object + geometry
+  atlas  p50      500  p99      6375  mean       844 ns
+  rtree  p50     2625  p99     12625  mean      3189 ns
+city
+cap 32 credit 4 fan 16: build 0.066s 128.8 B/object | hits 1.9 nodes 14.1 blocks 32.0 asked 0.20 bulk blocks 0.0 | R-tree pack 0.014s 40.6 B/object + geometry
+  atlas  p50      250  p99      1375  mean       342 ns
+  rtree  p50     1416  p99      3458  mean      1332 ns
+coast
+cap 32 credit 4 fan 16: build 0.752s 629.8 B/object | hits 8.8 nodes 13.4 blocks 28.9 asked 4.57 bulk blocks 0.0 | R-tree pack 0.019s 40.6 B/object + geometry
+  atlas  p50      708  p99      1833  mean       743 ns
+  rtree  p50    19709  p99     57542  mean     21178 ns
+tangle
+cap 32 credit 4 fan 16: build 0.060s 271.4 B/object | hits 327.5 nodes 14.7 blocks 216.4 asked 408.92 bulk blocks 0.0 | R-tree pack 0.002s 40.6 B/object + geometry
+  atlas  p50    16125  p99     22750  mean     15831 ns
+  rtree  p50    39708  p99     53209  mean     38813 ns
+mixed, whole process: build, query 4,000 windows, scan 4,000 windows
+        0.13 real         0.12 user         0.00 sys
+           107151360  maximum resident set size
+        0.01 real         0.00 user         0.00 sys
+            18350080  maximum resident set size
+        0.76 real         0.67 user         0.02 sys
+            48955392  maximum resident set size
+answers identical
+city, whole process: build, query 4,000 windows, scan 4,000 windows
+        0.10 real         0.09 user         0.00 sys
+            78921728  maximum resident set size
+        0.01 real         0.00 user         0.00 sys
+            11190272  maximum resident set size
+        0.68 real         0.66 user         0.01 sys
+            48807936  maximum resident set size
+answers identical
+coast, whole process: build, query 4,000 windows, scan 4,000 windows
+        1.01 real         0.96 user         0.03 sys
+           394706944  maximum resident set size
+        0.02 real         0.00 user         0.01 sys
+            52559872  maximum resident set size
+        0.96 real         0.91 user         0.03 sys
+           189628416  maximum resident set size
+answers identical

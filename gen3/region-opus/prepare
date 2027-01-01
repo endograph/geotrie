@@ -1,0 +1,9 @@
+#!/bin/sh
+# Compile. SANITIZE=1 builds a checked binary in bin/checked instead.
+set -e
+cd "$(dirname "$0")"; mkdir -p bin
+out=bin/engine; opt="-O3 -mcpu=native"
+[ "$(uname -m)" = arm64 ] || [ "$(uname -m)" = aarch64 ] || opt="-O3 -march=native"
+[ -z "$SANITIZE" ] || { out=bin/checked; opt="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"; }
+${CXX:-clang++} -std=c++20 -Wall -Wextra $opt main.cpp -o "$out.$$"
+mv "$out.$$" "$out"
