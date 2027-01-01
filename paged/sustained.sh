@@ -11,8 +11,8 @@ if [ "$#" = 0 ]; then
 fi
 echo mode,round,generation,moves,files,segment_output_B,stored_B,moves_s,drain_ms,p50_us,p99_us,max_ms,hot_us,uniform_us,uniform_p99_us,peak_B,hot_hash,uniform_hash
 for round in ${ROUNDS:-1 2 3}; do
-    order="tiered ${COMPARE:-full}"
-    if [ "$round" = 2 ];then order="${COMPARE:-full} tiered";fi
+    order="${BASELINE:-tiered} ${COMPARE:-full}"
+    if [ "$round" = 2 ];then order="${COMPARE:-full} ${BASELINE:-tiered}";fi
     for mode in $order; do
         sub="$d/$mode-$round"
         mkdir "$sub"

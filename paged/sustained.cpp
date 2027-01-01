@@ -10,7 +10,10 @@ int main(int argc,char** argv){
     if(argc!=4)return 2;
     string dir=argv[1],mode=argv[2];
     require(!fs::exists(dir+"/native"));
-    auto db=make_unique<Native>(dir,8,mode=="bounded"?Layout::Bounded:mode=="full"?Layout::Full:Layout::Tiered);
+    bool split=mode=="split";
+    require(split || mode=="bounded" || mode=="tiered" || mode=="full");
+    auto db=make_unique<Native>(dir,8,(split || mode=="bounded")?Layout::Bounded:
+                                mode=="full"?Layout::Full:Layout::Tiered);
     require(gcd(db->baseCount,104729)==1);
     mt19937 rng(42);
     bool continuous=getenv("CONTINUOUS")!=nullptr;
@@ -32,14 +35,21 @@ int main(int argc,char** argv){
             times.push_back(elapsed(t));
         }
         if(continuous?g<48:(g%8 && g!=31 && g!=47)){total+=elapsed(begin);continue;}
-        auto start=Clock::now();db->checkpoint();
+        auto start=Clock::now();
+        // Both bounded policies pay for a single final file before final probes.
+        bool consolidate=mode=="bounded" || (split && g==48);
+        db->checkpoint(consolidate?Checkpoint::Consolidate:Checkpoint::Flush);
         double drain=elapsed(start);total+=elapsed(begin);
         auto m=db->metrics();
         if(mode=="bounded")fprintf(stderr,"interrupts=%llu\n",(unsigned long long)m.interrupts);
         auto hot=probe(*db,true),wide=probe(*db,false);
         sort(times.begin(),times.end());
-        uint64_t bytes=0;
-        for(auto& f:fs::directory_iterator(dir+"/native"))bytes+=f.file_size();
+        uint64_t bytes=m.stored;
+        if(!split || g==48){
+            uint64_t actual=0;
+            for(auto& f:fs::directory_iterator(dir+"/native"))actual+=f.file_size();
+            require(actual==bytes);
+        }
         printf("%s,%s,%d,%d,%zu,%llu,%llu,%.0f,%.2f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%ld,%llu,%llu\n",
           mode.c_str(),argv[3],g,g*chunk,m.files,(unsigned long long)m.bytes,(unsigned long long)bytes,
           g*chunk*1e6/total,drain/1000,times[times.size()/2-1],times[(99*times.size()-1)/100],times.back()/1000,

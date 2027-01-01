@@ -21,6 +21,8 @@ A fresh directory needs the four original .gt files. A directory has one owner a
 
 Fresh native stores use [tiered compaction](TIERS.md). Existing single-segment stores keep their layout when reopened. To request the earlier policy for a fresh store, use `paged::Native db(directory, 8, paged::Layout::Full)`. The earlier benchmark below explicitly selects that policy. SQLite remains the default for the façade.
 
+For interruptible merging and [separate flush and consolidation](CHECKPOINTS.md), select `Layout::Bounded` on a fresh native store.
+
 ## Offline conversion
 
 Close the source first. From this directory, run

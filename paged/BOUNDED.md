@@ -23,9 +23,10 @@ keep their formats. A fresh native store without an explicit layout remains tier
 * Each run uses a Bloom filter plus an exact lookup by high 16 ID bits and
   sorted low words. The full IDs remain on disk. Lookup RAM grows with the
   number of indexed changes. The 8 MiB cache setting does not cap process RSS.
-* An explicit checkpoint takes the writer lock and collapses all remaining
-  files into one. This removes stale versions and makes frequent checkpoints
-  expensive. Journaled batches already sync on apply.
+* A [durable checkpoint](CHECKPOINTS.md) publishes pending tables and lets
+  background merging continue. Use `db.checkpoint(Checkpoint::Consolidate)`
+  to wait for a single file. The original bounded measurements below use
+  consolidation at every checkpoint. Journaled batches already sync on apply.
 
 ## Continuous writes
 
@@ -57,9 +58,7 @@ At generations 8, 16, 24, 31, 32, 40, 47 and 48 the writer stopped to
 checkpoint and run probes. Bounded throughput fell to 966,511 changes/s
 versus 1,142,045 tiered. Peak RSS rose to 35.30 versus 31.69 MiB and
 output rose to 279 versus 160 MiB. Batch p99 reached 104 versus 78 µs.
-Frequent consolidation rewrites older data repeatedly. Keep tiered for this
-workload. A useful next test would separate a durable flush from a requested
-full consolidation.
+Frequent consolidation rewrites older data repeatedly. The [follow-up](CHECKPOINTS.md) measures flushing without full consolidation.
 
 ## Reproduction
 

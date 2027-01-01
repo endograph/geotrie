@@ -182,6 +182,7 @@ inline void merge(const string& temp,uint64_t epoch,const Segment* old,const Tab
 #include "tiers.h"
 #include "bounded.h"
 namespace paged {
+enum class Checkpoint { Flush, Consolidate };
 enum class Layout { Auto, Full, Tiered, Bounded };
 class Native {
     using Runs=native_detail::Runs;
@@ -420,17 +421,28 @@ public:
             lock_guard lock(state);poisoned=true;throw;
         }
     }
-    void checkpoint(){
+    // Flush publishes all earlier writes. Background merges may still be running.
+    // Consolidate additionally waits for a single bounded run under the writer lock.
+    void checkpoint(Checkpoint mode=Checkpoint::Flush){
+        if(mode==Checkpoint::Consolidate && !bounded)
+            throw invalid_argument("Consolidation requires the bounded layout");
         lock_guard write(writer);
         if(!active->rows.empty())rotate();
         unique_lock lock(state);
-        if(bounded){draining=true;cv.notify_all();}
+        if(mode==Checkpoint::Consolidate){draining=true;cv.notify_all();}
         cv.wait(lock,[&]{return failure || (!frozen && !draining);});check();
     }
-    struct Metrics {uint64_t bytes,publications;size_t files;uint64_t interrupts;};
+    struct Metrics {uint64_t bytes,publications;size_t files;uint64_t interrupts,stored;};
     Metrics metrics(){
         lock_guard lock(state);
-        return {outputBytes,flushes,runs?runs->size():size_t(bool(segment)),interruptions};
+        // Count published bytes under the same lock as the run list. A directory
+        // walk can race a rename or include a partially written compaction.
+        uint64_t stored=0;
+        if(runs && (bounded || !runs->empty())){
+            stored=bounded?sizeof(native_detail::Directory):sizeof(native_detail::Manifest);
+            for(auto& r:*runs)stored+=sizeof(native_detail::Header)+16*r->h.count;
+        }else if(segment)stored=sizeof(native_detail::Header)+16*segment->h.count;
+        return {outputBytes,flushes,runs?runs->size():size_t(bool(segment)),interruptions,stored};
     }
     template<class F> void eachOverride(F emit){
         checkpoint();

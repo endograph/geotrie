@@ -116,7 +116,7 @@ int main(int argc,char** argv){
             db.apply(batch);note(batch);db.checkpoint();
             check(db,{42,42,0},0);check(db,{Side-1,15,0},20);
         }
-        require(bounded?db.metrics().files==1:db.metrics().files>1);
+        if(!bounded)require(db.metrics().files>1);
         if(bounded){
             // Cross multiple four-way merges before draining.
             array<Point,256> batch;
@@ -126,7 +126,7 @@ int main(int argc,char** argv){
                 db.apply(batch);note(batch);
                 if(j%32==0)check(db,{42,42,0},0);
             }
-            db.checkpoint();
+            db.checkpoint(Checkpoint::Consolidate);
             require(db.metrics().files==1);
         }
         vector<bool> seen(live.size());
@@ -146,15 +146,31 @@ int main(int argc,char** argv){
         string high=root+"/high";fs::create_directory(high);
         for(int i=0;i<4;i++)fs::create_hard_link(path(src,i),path(high,i));
         {
-            Native db(high,2,Layout::Bounded);
-            db.apply(array{Point{1,2,65535},Point{1,2,65536},Point{1,2,INT_MAX}});
-            db.checkpoint();
-            db.apply(array{Point{-1,0,65536},Point{2,2,INT_MAX}});
-            db.checkpoint();
+            auto child=fork();require(child>=0);
+            if(!child){
+                Storage db(high,Backend::Native,2,Layout::Bounded);
+                db.apply(array{Point{1,2,65535},Point{1,2,65536},Point{1,2,INT_MAX}});
+                db.checkpoint();
+                db.apply(array{Point{-1,0,65536},Point{2,2,INT_MAX}});
+                db.checkpoint();
+                _exit(0); // No destructor or subsequent consolidation.
+            }
+            require(waitpid(child,&status,0)==child && status==0);
+            require(native_detail::loadParts(high+"/native").size()==2);
+            for(auto& f:fs::directory_iterator(high+"/native"))
+                require(!f.path().filename().string().starts_with("log-"));
         }
         Native db(high,2);
         Top got({1,2,0},0);Stats stats;db.search(got,stats);
         require(got.n==1 && got.hits[0].second==65535);
+        db.checkpoint();
+        require(db.metrics().files==2);
+        db.checkpoint(Checkpoint::Consolidate);
+        require(db.metrics().files==1);
+        auto before=db.metrics().bytes;
+        db.checkpoint(Checkpoint::Consolidate);
+        require(db.metrics().bytes==before);
+        Top after({1,2,0},0);db.search(after,stats);require(after==got);
     }
     string legacy=root+"/legacy";fs::create_directory(legacy);
     for(int i=0;i<4;i++)fs::create_hard_link(path(src,i),path(legacy,i));

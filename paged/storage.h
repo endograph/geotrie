@@ -21,7 +21,11 @@ public:
     }
     void apply(span<const Point> batch){if(sql)sql->apply(batch);else native->apply(batch);}
     void search(Top& t,Stats& stats){if(sql)sql->search(t,stats);else native->search(t,stats);}
-    void checkpoint(){if(sql)sql->checkpoint();else native->checkpoint();}
+    void checkpoint(Checkpoint mode=Checkpoint::Flush){
+        if(native)return native->checkpoint(mode);
+        if(mode!=Checkpoint::Flush)throw invalid_argument("Consolidation requires the bounded layout");
+        sql->checkpoint();
+    }
     template<class F> void eachOverride(F emit){
         if(sql)sql->eachOverride(emit);else native->eachOverride(emit);
     }
