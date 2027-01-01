@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+dir="$(cd "$(dirname "$0")" && pwd)"
+bin="$dir/region_neon"
+if [ ! -x "$bin" ]; then
+    "$dir/prepare"
+fi
+exec "$bin" "$@"
