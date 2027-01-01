@@ -1,5 +1,5 @@
 (() => {
-  const textureURL = new URL('globe.jpg', document.currentScript.src);
+  const textureURL = new URL('../../artifacts/geotrie2/globe.jpg', document.currentScript.src);
   const clamp = t => Math.min(1, Math.max(0, t));
   const mix = (a,b,t) => a + (b-a)*t;
   const pi = Math.PI;
