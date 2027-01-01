@@ -65,7 +65,14 @@ int main(int argc,char** argv){
     int status;
     require(waitpid(pid,&status,0)==pid && status==0);note(rows);
     // Model a crash during the merge: both the frozen and newer logs survive.
-    uint64_t epoch=native_detail::Segment(dest+"/native/segment").h.epoch;
+    auto runs=native_detail::restore(dest+"/native");
+    uint64_t epoch=runs.front()->h.epoch;
+    // Simulate a new immutable run written before the manifest switch and
+    // a retired journal left behind after the previous switch.
+    string orphan=native_detail::runPath(dest+"/native",epoch+1);
+    fs::copy_file(native_detail::runPath(dest+"/native",epoch),orphan);
+    runs.clear();
+    native_detail::File(dest+"/native/log-"+to_string(epoch),O_CREAT|O_EXCL|O_WRONLY);
     {
         native_detail::File log(dest+"/native/log-"+to_string(epoch+2),O_CREAT|O_EXCL|O_WRONLY);
         array<Point,2> second={Point{17,17,n+17},Point{-1,0,n+18}};
@@ -96,11 +103,32 @@ int main(int argc,char** argv){
         }
         reader.join();live[l.id]=l;live[r.id]=r;
     }
+    // A newer tombstone or move must mask every older run even before folding.
+    {
+        Native db(dest,2);
+        for(int i=0;i<8;i++){
+            array<Point,2> batch={Point{i%2?-1:42,42,n+27},Point{Side-1-i,15,n+29}};
+            db.apply(batch);note(batch);db.checkpoint();
+            check(db,{42,42,0},0);check(db,{Side-1,15,0},20);
+        }
+        require(db.metrics().files>1);
+        vector<bool> seen(live.size());
+        db.eachOverride([&](Point p){
+            require(!seen.at(p.id));seen[p.id]=true;
+            require(live[p.id].x==p.x && (p.x<0 || live[p.id].y==p.y));
+        });
+        require(seen[n+27] && seen[n+29]);
+    }
     copyStore(dest,back,Backend::SQLite);
     {
         Storage db(back);
         for(int j=0;j<500;j++)check(db,{int(rng()%Side),int(rng()%Side),0},Side*2);
         check(db,{0,0,0},0);check(db,live[n+10],1);
     }
+    string legacy=root+"/legacy";fs::create_directory(legacy);
+    for(int i=0;i<4;i++)fs::create_hard_link(path(src,i),path(legacy,i));
+    {Native full(legacy,2,Layout::Full);full.apply(rows);full.checkpoint();}
+    {Native db(legacy,2);db.apply(rows);db.checkpoint();}
+    require(native_detail::Segment(legacy+"/native/segment").h.count==4);
     printf("%d scan comparisons and 1000 concurrent reads passed\n",checks);
 }

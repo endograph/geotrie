@@ -178,7 +178,16 @@ inline void merge(const string& temp,uint64_t epoch,const Segment* old,const Tab
     out.writeAll(&h,sizeof(h));out.sync();
 }
 }
+}
+#include "tiers.h"
+namespace paged {
+enum class Layout { Auto, Full, Tiered };
 class Native {
+    using Runs=native_detail::Runs;
+    shared_ptr<const Runs> runs;
+    bool tiered=false;
+    uint64_t outputBytes=0,flushes=0;
+
     using Table=native_detail::Table;
     using Segment=native_detail::Segment;
     using File=native_detail::File;
@@ -240,12 +249,46 @@ class Native {
     }
     void publish(const Table& source,const Segment* old,uint64_t generation){
         string tmp=dir+"/building";
+        if(tiered){
+            using namespace native_detail;
+            auto prior=runs;
+            size_t n=0;
+            while(n<prior->size() && prior->at(n)->level==n)++n;
+            require(n<64);
+            fold(tmp,generation,*prior,n,source);
+            auto path=runPath(dir,generation);
+            require(rename(tmp.c_str(),path.c_str())==0);
+            directory.sync();
+            auto next=make_shared<Runs>(prior->begin()+n,prior->end());
+            auto first=make_shared<Run>(path,n);
+            next->insert(next->begin(),first);
+            Manifest manifest;
+            manifest.epoch=generation;
+            for(auto& r:*next)manifest.levels[r->level]=r->h.epoch;
+            {
+                File f(tmp,O_CREAT|O_TRUNC|O_WRONLY);
+                f.writeAll(&manifest,sizeof(manifest));f.sync();
+            }
+            require(rename(tmp.c_str(),(dir+"/segment").c_str())==0);
+            directory.sync();
+            require(unlink(journal(generation).c_str())==0);
+            for(size_t i=0;i<n;i++)fs::remove(runPath(dir,prior->at(i)->h.epoch));
+            lock_guard lock(state);
+            outputBytes+=sizeof(manifest)+2*sizeof(native_detail::Header)+first->h.count*16;
+            ++flushes;
+            runs=next;
+            frozen.reset();
+            cv.notify_all();
+            return;
+        }
         native_detail::merge(tmp,generation,old,source);
         auto next=make_shared<Segment>(tmp);
         require(rename(tmp.c_str(),(dir+"/segment").c_str())==0);
         directory.sync();
         require(unlink(journal(generation).c_str())==0);
         lock_guard lock(state);
+        outputBytes+=2*sizeof(native_detail::Header)+next->h.count*16;
+        ++flushes;
         segment=std::move(next);
         frozen.reset();
         cv.notify_all();
@@ -277,7 +320,7 @@ class Native {
 public:
     int baseCount=0;
     // The budget covers the snapshot page cache, two tables and merge sort scratch.
-    explicit Native(const string& pathName,int mib=8):
+    explicit Native(const string& pathName,int mib=8,Layout layout=Layout::Auto):
         dir(openDirectory(pathName)),directory(dir,O_RDONLY){
         require(mib>=2 && mib<=128);
         require(flock(directory.fd,LOCK_EX|LOCK_NB)==0);
@@ -293,10 +336,30 @@ public:
             baseCount+=base[i]->h.points;
         }
         grid.grid=base[0]->h.grid;
+        tiered=layout!=Layout::Full;
         if(fs::exists(dir+"/segment")){
-            segment=make_shared<Segment>(dir+"/segment");
-            epoch=segment->h.epoch;
+            uint64_t magic;
+            File(dir+"/segment",O_RDONLY).readAt(&magic,sizeof(magic),0);
+            tiered=magic==native_detail::manifestMagic;
+            require(layout==Layout::Auto || tiered==(layout==Layout::Tiered));
+            if(tiered){
+                runs=make_shared<Runs>(native_detail::restore(dir));
+                epoch=runs->front()->h.epoch;
+            }else{
+                segment=make_shared<Segment>(dir+"/segment");
+                epoch=segment->h.epoch;
+            }
             fs::remove(journal(epoch));
+        }
+        if(tiered && !runs)runs=make_shared<Runs>();
+        // An interrupted publication can leave unreferenced, generated run files.
+        for(auto& f:fs::directory_iterator(dir)){
+            auto name=f.path().filename().string();
+            if(!name.starts_with("run-") || name.size()==4 ||
+                name.find_first_not_of("0123456789",4)!=string::npos)continue;
+            if(!runs || none_of(runs->begin(),runs->end(),[&](auto& r){
+                return name=="run-"+to_string(r->h.epoch);
+            }))fs::remove(f.path());
         }
         for(;;){
             logged=0;
@@ -345,16 +408,32 @@ public:
         unique_lock lock(state);
         cv.wait(lock,[&]{return failure || !frozen;});check();
     }
+    struct Metrics {uint64_t bytes,publications;size_t files;};
+    Metrics metrics(){
+        lock_guard lock(state);
+        return {outputBytes,flushes,runs?runs->size():size_t(bool(segment))};
+    }
     template<class F> void eachOverride(F emit){
         checkpoint();
         lock_guard lock(state);
+        if(runs){
+            for(size_t i=0;i<runs->size();i++){
+                Segment::Cursor<Point> stream(runs->at(i).get());
+                while(stream.more()){
+                    auto p=stream.get();++stream.pos;
+                    if(!native_detail::shadowed(*runs,i,p.id))emit(p);
+                }
+            }
+            return;
+        }
         Segment::Cursor<Point> rows(segment.get());
         while(rows.more()){emit(rows.get());++rows.pos;}
     }
     void search(Top& t,Stats& stats){
         shared_ptr<Table> a,b;
         shared_ptr<Segment> disk;
-        {lock_guard lock(state);check();a=active;b=frozen;disk=segment;}
+        shared_ptr<const Runs> snapshot;
+        {lock_guard lock(state);check();a=active;b=frozen;disk=segment;snapshot=runs;}
         shared_lock read(a->gate);
         bool dirty=!a->rows.empty() || bool(b);
         auto shadow=[&](int id){return dirty && (a->contains(id)||(b && b->contains(id)));};
@@ -371,7 +450,8 @@ public:
                 // Cache only the immutable layers. Always recheck both newer tables.
                 auto& view=views[(uint64_t(uint32_t(key)*2654435761u)*viewCount)>>32];
                 unique_lock viewLock(view.lock);
-                uint64_t generation=disk?disk->h.epoch:0;
+                uint64_t generation=disk?disk->h.epoch:
+                    snapshot && !snapshot->empty()?snapshot->front()->h.epoch:0;
                 if(view.key==key && view.epoch==generation){
                     for(size_t k=0;k<view.size;k++)
                         if(!shadow(view.points[k].id))t.add(view.points[k]);
@@ -388,6 +468,16 @@ public:
                     }
                     if(!shadow(p.id))t.add(p);
                 };
+                if(snapshot)for(size_t r=0;r<snapshot->size();r++){
+                    Segment::Cursor<Point> stream(snapshot->at(r).get());
+                    stream.seek([&](Point p){return grid.key(p)<key;});
+                    while(stream.more()){
+                        Point p=stream.get();
+                        if(grid.key(p)!=key)break;
+                        if(!native_detail::shadowed(*snapshot,r,p.id))offer(p);
+                        ++stream.pos;
+                    }
+                }
                 rows.seek([&](Point p){return grid.key(p)<key;});
                 while(rows.more()){
                     Point p=rows.get();
@@ -403,7 +493,7 @@ public:
                     for(unsigned k=0;k<page.count;k++){
                         Point p=page.rows[k];
                         if(ids.more() && ids.get()==p.id){++ids.pos;continue;}
-                        offer(p);
+                        if(!snapshot || !native_detail::shadowed(*snapshot,snapshot->size(),p.id))offer(p);
                     }
                 }
                 if(fill){view.epoch=generation;view.key=key;}

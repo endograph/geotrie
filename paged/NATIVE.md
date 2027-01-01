@@ -17,6 +17,10 @@ db.checkpoint();
 
 A fresh directory needs the four original .gt files. A directory has one owner and one backend. Selecting the wrong backend fails instead of starting an empty update history. Include [native.h](native.h) directly and use `paged::Native` for a C++20 build without SQLite. The façade and copy tool link SQLite.
 
+### Compaction layout
+
+Fresh native stores use [tiered compaction](TIERS.md). Existing single-segment stores keep their layout when reopened. To request the earlier policy for a fresh store, use `paged::Native db(directory, 8, paged::Layout::Full)`. The earlier benchmark below explicitly selects that policy. SQLite remains the default for the façade.
+
 ## Offline conversion
 
 Close the source first. From this directory, run
@@ -33,10 +37,10 @@ The destination must be new. The tool copies the base files and opens a private 
 
 - One serialized writer appends a batch header and records to a generation journal and calls fsync before making the batch visible. The header includes a length, its complement and a non-cryptographic checksum. A short final record is discarded during replay. A checksum mismatch fails open attempts. An interrupted call may have committed. Treat storage errors as requiring reopen.
 - At the configured record threshold the writer freezes the table, opens a new generation for the next write and wakes a merge thread. The old journal remains durable until publication. If the next table fills before the previous merge finishes, writes wait. Repeated moves count toward rollover even if they target one ID.
-- The worker sorts the frozen changes, streams through the old overrides and writes a new immutable file containing cell-ordered rows and a sorted ID list. It syncs the file, atomically renames it, syncs the directory and removes the retired journal. Readers pin the prior file descriptor and tables while a new generation is published. A shared lock protects the active table during queries, so a slow search can still delay foreground writes. Checkpoint waits for the remaining merge. Close joins a running merge and leaves any active journal for replay.
+- In the full-rewrite layout the worker sorts the frozen changes, streams through the old overrides and writes a new immutable file containing cell-ordered rows and a sorted ID list. It syncs the file, atomically renames it, syncs the directory and removes the retired journal. Readers pin the prior file descriptor and tables while a new generation is published. A shared lock protects the active table during queries, so a slow search can still delay foreground writes. Checkpoint waits for the remaining merge. Close joins a running merge and leaves any active journal for replay.
 - Searches consult active, frozen, segment and base data in that order within each visited cell. A newer ID hides its earlier position, including on deletion. The merged-cell cache is tagged by segment generation and checks newer tables on every hit. The base directory, coordinate system and exact top-ten ranking are shared with SQLite.
-- The default 8 MiB working budget covers two 65,536-record tables, sort scratch, raw pages and merged cells. The constructor accepts 2–128 MiB. It is not a process cap. Reader-pinned generations, replay buffers, directories, stacks, allocation overhead and the OS file cache are extra. Reopen with the same budget or larger when journals are present. Oversized batches are rejected.
-- This is an experimental local POSIX format for trusted, same-build files. It has no replication, schema migration or full-file corruption protection. A merge rewrites all distinct overrides, including tombstones, but never the original snapshot. Disk traffic per merge therefore grows with changed IDs. Steady-state performance on much larger update histories and hardware power-loss behavior remain unverified.
+- The default 8 MiB working budget covers two 65,536-record tables, sort scratch, raw pages and merged cells. The constructor accepts 2–128 MiB. It is not a process cap. Reader-pinned generations, replay buffers, directories, stacks, tiered ID mappings and filters, allocation overhead and the OS file cache are extra. Reopen with the same budget or larger when journals are present. Oversized batches are rejected.
+- This is an experimental local POSIX format for trusted, same-build files. It has no replication, schema migration or full-file corruption protection. A full-layout merge rewrites all distinct overrides, including tombstones, but never the original snapshot. Disk traffic per merge therefore grows with changed IDs. Steady-state performance on much larger update histories and hardware power-loss behavior remain unverified.
 
 ## Measurements
 
