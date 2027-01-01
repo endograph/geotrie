@@ -43,3 +43,31 @@ the unit sphere are refused. Origins off it are answered by the tree.
 | `real.sh`, `osm.cpp`, `real.cpp` | real places and streets from OpenStreetMap |
 | `paths.cpp` | how often each step answers, and what it costs |
 | `run.sh`, `bench.cpp` | the shared tree against Generation 4's |
+
+## Nearby text search
+
+[Text index](text.h) supports any k and multiple token prefixes. Build with C++20
+and `-ffp-contract=off` on arm64. It owns its static, in-memory data.
+
+```cpp
+#include "text.h"
+earth::text::Index placesByText({
+    {earth::spot(52.52, 13.405), {"central", "coffee", "shop"}},
+    {earth::spot(52.51, 13.41), {"coffee", "roasters"}}
+});
+auto hits = placesByText.search({earth::spot(52.52, 13.40), earth::chord2(1000),
+                                 10, {"coff", "sh"}});
+```
+
+Supply valid UTF-8 tokens, each 1–255 bytes, and normalize queries the same way.
+The example [preprocessor](../experiments/text-research/prepare.py) uses NFKC,
+case folding and alphanumeric runs. Every nonempty prefix must match a token,
+possibly the same one. No prefixes means all rows. Results are pairs of squared
+chord distance and zero-based input row, ordered by both, within the inclusive
+limit. Use `memory()` for retained bytes. Row counts, token counts and packed
+offsets must fit 32 bits.
+
+Tested on 98,696 Berlin and 115,088 Tokyo places. Wide conjunctions with few
+hits can visit the whole tree. Frequent prefixes each cost a bit per row.
+[Measurements and limitations](../experiments/text-research/README.md).
+Run `sh earth/text_test.sh` for optimized and sanitized exactness checks.
