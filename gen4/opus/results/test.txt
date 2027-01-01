@@ -1,0 +1,12 @@
+shard 0 sizes 0-1073741824 PASS: 419468 queries; audited 3202 records, 31.23% refined, 9111 open; error used: records 18%, leaves 88%; indexes with 0/1/2/3+ atlases 162/61/28/24; slowest build 30.17s
+shard 1 sizes 0-1073741824 PASS: 419300 queries; audited 3026 records, 39.06% refined, 8618 open; error used: records 20%, leaves 88%; indexes with 0/1/2/3+ atlases 168/57/25/25; slowest build 2.70s
+passed: fast
+sh test.sh fast 0 1  71.76s user 1.23s system 52% cpu 2:18.04 total
+shard 0 sizes 10-1000 PASS: 343308 queries; audited 1005 records, 36.12% refined, 6520 open; error used: records 18%, leaves 88%; indexes with 0/1/2/3+ atlases 156/51/9/9; slowest build 0.09s
+shard 1 sizes 10-1000 PASS: 343140 queries; audited 852 records, 58.33% refined, 6332 open; error used: records 20%, leaves 88%; indexes with 0/1/2/3+ atlases 159/48/9/9; slowest build 0.11s
+shard 2 sizes 10-1000 PASS: 343462 queries; audited 717 records, 44.35% refined, 6915 open; error used: records 17%, leaves 88%; indexes with 0/1/2/3+ atlases 155/57/4/9; slowest build 0.10s
+passed: hash
+shard 0 sizes 10-300 PASS: 305158 queries; audited 818 records, 35.82% refined, 4307 open; error used: records 17%, leaves 88%; indexes with 0/1/2/3+ atlases 153/33/9/5; slowest build 0.22s
+shard 1 sizes 10-300 PASS: 305074 queries; audited 444 records, 65.99% refined, 4348 open; error used: records 13%, leaves 88%; indexes with 0/1/2/3+ atlases 156/33/9/2; slowest build 0.14s
+shard 2 sizes 10-300 PASS: 305312 queries; audited 318 records, 50.94% refined, 4589 open; error used: records 14%, leaves 88%; indexes with 0/1/2/3+ atlases 155/36/4/5; slowest build 0.24s
+passed: san

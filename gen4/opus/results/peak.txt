@@ -1,0 +1,1 @@
+n 1000000: caller's inputs 82 MB, high-water mark of the build 453 MB, retained index 99 MB

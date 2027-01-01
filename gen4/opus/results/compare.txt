@@ -1,0 +1,21 @@
+sphere   1000000 gen4 opus: 15 rows, stride 2   p50   167  p99   334  mean  178.1  B/point 72.1
+sphere   1000000   15 rows, stride 1            p50   167  p99   334  mean  186.3  B/point 72.1
+sphere   1000000   12 rows, stride 2            p50   167  p99   375  mean  183.9  B/point 89.0
+sphere   1000000   18 rows, stride 2            p50   167  p99   333  mean  170.4  B/point 67.2
+sphere   1000000 gen3 shared rows               p50   250  p99   542  mean  252.9  0.0
+sphere   1000000 gen2 atlas                     p50   167  p99   375  mean  188.0  0.0
+sphere   1000000 nanoflann, leaf 16             p50  1625  p99  3042  mean 1664.5  0.0
+urban    1000000 gen4 opus: 15 rows, stride 2   p50   167  p99   334  mean  176.5  B/point 75.5
+urban    1000000   15 rows, stride 1            p50   167  p99   375  mean  198.2  B/point 75.5
+urban    1000000   12 rows, stride 2            p50   167  p99   375  mean  180.2  B/point 89.8
+urban    1000000   18 rows, stride 2            p50   167  p99   375  mean  187.6  B/point 67.1
+urban    1000000 gen3 shared rows               p50   291  p99   584  mean  286.2  0.0
+urban    1000000 gen2 atlas                     p50   167  p99   375  mean  193.8  0.0
+urban    1000000 nanoflann, leaf 16             p50  1792  p99  7000  mean 2039.6  0.0
+roads    1000000 gen4 opus: 15 rows, stride 2   p50   167  p99   375  mean  170.8  B/point 62.1
+roads    1000000   15 rows, stride 1            p50   167  p99   375  mean  182.6  B/point 62.1
+roads    1000000   12 rows, stride 2            p50   167  p99   375  mean  172.3  B/point 70.7
+roads    1000000   18 rows, stride 2            p50   166  p99   375  mean  164.6  B/point 55.2
+roads    1000000 gen3 shared rows               p50   167  p99   417  mean  183.7  0.0
+roads    1000000 gen2 atlas                     p50   167  p99   375  mean  168.4  0.0
+roads    1000000 nanoflann, leaf 16             p50  1000  p99  1584  mean 1012.4  0.0
