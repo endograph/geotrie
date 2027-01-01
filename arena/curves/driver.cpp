@@ -189,6 +189,10 @@ void run(size_t n,U seed) {
         Entry entry(f);
         double ms=elapsed(start)/1e6;
         Entry repeat(f);
+#ifdef CHECK_FIXED_HILBERT
+        for(auto p:f.points)
+            check(entry.key(p)==Fixed<true>{}.key(p),"fixed Hilbert key mismatch");
+#endif
         measure(shape,"entry",f,truth,entry,repeat,ms,curve::bytes(entry.m));
 #endif
     }
