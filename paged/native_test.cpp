@@ -1,0 +1,106 @@
+#include "storage.h"
+#include <sys/wait.h>
+#include <atomic>
+using namespace paged;
+int main(int argc,char** argv){
+    require(argc==2);
+    string root=argv[1],src=root+"/source",dest=root+"/copy",back=root+"/return";
+    fs::create_directory(src);
+    build(src,4);
+    vector<Point> live;
+    for(int i=0;i<4;i++){
+        Shard s(src,i,1);
+        Stats stats;
+        for(unsigned j=0;j<s.h.pages;j++){
+            auto& page=s.load(j,stats);
+            for(unsigned k=0;k<page.count;k++)live.push_back(page.rows[k]);
+        }
+    }
+    int n=live.size(),checks=0;
+    live.resize(n+1024,{-1,0,0});
+    auto check=[&](auto& db,Point q,int radius){
+        Top got(q,radius),ref(q,radius);
+        Stats stats;db.search(got,stats);
+        for(auto p:live)if(p.x>=0)ref.add(p);
+        require(got==ref);checks++;
+    };
+    auto note=[&](auto& rows){for(auto p:rows)live.at(p.id)=p;};
+    array<Point,4> rows={Point{-1,0,0},Point{0,0,n},Point{Side-1,Side-1,1},Point{0,0,2}};
+    {
+        Mixed db(src,4,1,4,1);
+        for(auto p:rows)db.apply(array{p});
+        db.apply(array{Point{Side/2,0,n}});
+        note(rows);live[n]={Side/2,0,n};
+    }
+    bool conflict=false;
+    try{Native wrong(src);}catch(const runtime_error&){conflict=true;}
+    require(conflict && !fs::exists(src+"/native"));
+    copyStore(src,dest,Backend::Native);
+    bool refused=false;
+    try{Storage wrong(dest);}catch(const runtime_error&){refused=true;}
+    require(refused);
+    mt19937 rng(42);
+    {
+        Native db(dest,2);
+        for(Point p:live)if(p.x>=0 && p.id<50)check(db,p,0);
+        check(db,live[n],0);
+        for(int i=0;i<600;i++){
+            array<Point,64> batch;
+            for(auto& p:batch){
+                p={int(rng()%Side),int(rng()%Side),int(rng()%live.size())};
+                if(rng()%6==0)p.x=-1;
+                if(rng()%5==0)p.x=p.y=0;
+            }
+            db.apply(batch);note(batch);
+            if(i%113==0)db.checkpoint();
+            check(db,{0,0,0},0);
+            check(db,{int(rng()%Side),int(rng()%Side),0},Side*2);
+            if(batch.back().x>=0)check(db,batch.back(),0);
+        }
+        db.checkpoint();
+    }
+    // A committed batch survives process exit. An incomplete next header is ignored.
+    auto pid=fork();require(pid>=0);
+    if(!pid){Native db(dest,2);db.apply(rows);_exit(0);}
+    int status;
+    require(waitpid(pid,&status,0)==pid && status==0);note(rows);
+    // Model a crash during the merge: both the frozen and newer logs survive.
+    uint64_t epoch=native_detail::Segment(dest+"/native/segment").h.epoch;
+    {
+        native_detail::File log(dest+"/native/log-"+to_string(epoch+2),O_CREAT|O_EXCL|O_WRONLY);
+        array<Point,2> second={Point{17,17,n+17},Point{-1,0,n+18}};
+        native_detail::Record r{0x47544c01,2,~2u,native_detail::checksum(second)};
+        log.writeAll(&r,sizeof(r));log.writeAll(second.data(),2*sizeof(Point));
+        log.writeAll(&r,sizeof(r));log.writeAll("torn",4);
+        log.sync();note(second);
+    }
+    {
+        Native db(dest,2);
+        check(db,{0,0,0},0);check(db,{Side-1,Side-1,0},0);check(db,{17,17,0},0);
+        Point l{55555,55555,n+10},r{55556,55555,n+11};
+        db.apply(array{l,r});
+        atomic<bool> ready=false;
+        thread reader([&]{
+            ready=true;
+            for(int i=0;i<1000;i++){
+                Stats s;Top t({55555,55555,0},1);db.search(t,s);
+                require(t.n==2 && t.hits[0].first==0 && t.hits[1].first==1);
+                require(t.hits[0].second!=t.hits[1].second);
+            }
+        });
+        while(!ready)this_thread::yield();
+        for(int i=0;i<200;i++){
+            swap(l.id,r.id);
+            db.apply(array{l,r});
+            if(i%20==0)db.checkpoint();
+        }
+        reader.join();live[l.id]=l;live[r.id]=r;
+    }
+    copyStore(dest,back,Backend::SQLite);
+    {
+        Storage db(back);
+        for(int j=0;j<500;j++)check(db,{int(rng()%Side),int(rng()%Side),0},Side*2);
+        check(db,{0,0,0},0);check(db,live[n+10],1);
+    }
+    printf("%d scan comparisons and 1000 concurrent reads passed\n",checks);
+}

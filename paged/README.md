@@ -1,5 +1,7 @@
 # On-demand spatial search
 
+SQLite remains the default for live updates. See [optional native storage](NATIVE.md) for the shared API, offline conversion, recovery tests and side-by-side benchmarks.
+
 This experiment asks how much of a read-only point index has to be resident during exact nearby searches. It uses the mutable experiment's local coordinates and ranking. It has its own storage layout and no write path after snapshot creation.
 
 ## Measured on Apple M4

@@ -1,0 +1,415 @@
+#pragma once
+#include "engine.h"
+#include <filesystem>
+#include <shared_mutex>
+#include <condition_variable>
+#include <thread>
+#include <span>
+#include <sys/file.h>
+#include <cerrno>
+#include <climits>
+#include <cstring>
+#include <mutex>
+
+namespace paged {
+namespace fs=std::filesystem;
+namespace native_detail {
+struct File {
+    int fd;
+    File(const string& path,int flags):fd(open(path.c_str(),flags,0600)){
+        if(fd<0)throw system_error(errno,generic_category(),path);
+    }
+    ~File(){close(fd);}
+    File(const File&)=delete;
+    void sync(){if(fsync(fd))throw system_error(errno,generic_category(),"fsync");}
+    void writeAll(const void* src,size_t n){
+        auto p=static_cast<const char*>(src);
+        while(n){
+            auto k=write(fd,p,n);
+            if(k<0 && errno==EINTR)continue;
+            require(k>0);n-=k;p+=k;
+        }
+    }
+    void readAt(void* dst,size_t n,off_t offset)const{
+        auto p=static_cast<char*>(dst);
+        while(n){
+            auto k=pread(fd,p,n,offset);
+            if(k<0 && errno==EINTR)continue;
+            require(k>0);n-=k;p+=k;offset+=k;
+        }
+    }
+};
+inline uint32_t checksum(span<const Point> rows){
+    uint32_t h=2166136261u;
+    for(auto b:as_bytes(rows))h=(h^to_integer<unsigned char>(b))*16777619u;
+    return h;
+}
+struct Record {uint32_t magic,count,inverse,sum;};
+struct Header {uint64_t magic,epoch,count;};
+constexpr uint64_t version=0x47544e4154495601ULL;
+struct Grid {
+    int grid;
+    int key(Point p)const{
+        if(p.x<0)return -1;
+        int w=Side/2/grid;
+        return ((p.x>=Side/2)+2*(p.y>=Side/2))*grid*grid+(p.y/w%grid)*grid+p.x/w%grid;
+    }
+    auto order(Point p)const{return pair(key(p),p.id);}
+};
+// Fixed arrays. A record is linked into a cell bucket and located by ID.
+struct Table {
+    struct Entry {Point p;int prev,next;};
+    vector<Entry> rows;
+    vector<int> ids,heads;
+    int mask;
+    Grid grid;
+    mutable shared_mutex gate;
+    Table(int capacity,Grid g):ids(2*capacity,-1),heads(capacity,-1),mask(capacity-1),grid(g){
+        rows.reserve(capacity);
+    }
+    int index(int id)const{
+        unsigned j=uint32_t(id)*2654435761u >> 12;
+        j=(j^uint32_t(id))&(ids.size()-1);
+        while(ids[j]>=0 && rows[ids[j]].p.id!=id)j=(j+1)&(ids.size()-1);
+        return j;
+    }
+    bool contains(int id)const{return ids[index(id)]>=0;}
+    void put(Point p){
+        int& i=ids[index(p.id)];
+        if(i>=0){
+            auto& old=rows[i];
+            if(old.prev<0)heads[grid.key(old.p)&mask]=old.next;
+            else rows[old.prev].next=old.next;
+            if(old.next>=0)rows[old.next].prev=old.prev;
+        }else{
+            require(rows.size()<heads.size());
+            i=rows.size();rows.emplace_back();
+        }
+        int& head=heads[grid.key(p)&mask];
+        rows[i]={p,-1,head};
+        if(head>=0)rows[head].prev=i;
+        head=i;
+    }
+    template<class F> void each(int key,F emit)const{
+        for(int i=heads[key&mask];i>=0;i=rows[i].next)
+            if(grid.key(rows[i].p)==key)emit(rows[i].p);
+    }
+};
+// Layout: header, cell-ordered rows (including tombstones), then sorted IDs.
+struct Segment {
+    File file;
+    Header h{};
+    explicit Segment(const string& path):file(path,O_RDONLY){
+        file.readAt(&h,sizeof(h),0);
+        auto bytes=lseek(file.fd,0,SEEK_END);
+        require(h.magic==version && bytes>=off_t(sizeof(h)) &&
+            h.count<=uint64_t(INT_MAX)+1 && uint64_t(bytes)==sizeof(h)+16*h.count);
+    }
+    template<class T> off_t offset(size_t i)const{
+        return sizeof(h)+(sizeof(T)==sizeof(int)?sizeof(Point)*h.count:0)+i*sizeof(T);
+    }
+    // Per-search cursors. The merge reads consecutive blocks without mapping the file.
+    template<class T> struct Cursor {
+        const Segment* s;
+        size_t pos=0,first=SIZE_MAX;
+        T data[256];
+        explicit Cursor(const Segment* s):s(s){}
+        bool more()const{return s && pos<s->h.count;}
+        T get(){
+            if(pos<first || pos-first>=256){
+                first=pos/256*256;
+                s->file.readAt(data,min<uint64_t>(256,s->h.count-first)*sizeof(T),s->offset<T>(first));
+            }
+            return data[pos-first];
+        }
+        template<class F> void seek(F before){
+            size_t low=0,high=s?s->h.count:0;
+            while(low<high){
+                pos=(low+high)/2;
+                if(before(get()))low=pos+1;
+                else high=pos;
+            }
+            pos=low;
+        }
+    };
+};
+template<class T> struct Buffer {
+    File& out;
+    T data[1024];
+    size_t n=0;
+    explicit Buffer(File& f):out(f){}
+    void flush(){out.writeAll(data,n*sizeof(T));n=0;}
+    void add(T v){data[n++]=v;if(n==1024)flush();}
+};
+inline void merge(const string& temp,uint64_t epoch,const Segment* old,const Table& frozen){
+    File out(temp,O_CREAT|O_TRUNC|O_WRONLY);
+    Header h{version,epoch,0};
+    out.writeAll(&h,sizeof(h));
+    vector<Point> v;
+    v.reserve(frozen.rows.size());
+    for(auto& e:frozen.rows)v.push_back(e.p);
+    auto less=[&](Point a,Point b){return frozen.grid.order(a)<frozen.grid.order(b);};
+    sort(v.begin(),v.end(),less);
+    Segment::Cursor<Point> prior(old);
+    Buffer<Point> rows(out);
+    auto it=v.begin();
+    while(prior.more()){
+        Point p=prior.get();prior.pos++;
+        if(frozen.contains(p.id))continue;
+        while(it!=v.end() && less(*it,p))rows.add(*it++);
+        rows.add(p);++h.count;
+    }
+    while(it!=v.end())rows.add(*it++);
+    rows.flush();
+    h.count+=v.size();
+    sort(v.begin(),v.end(),[](Point a,Point b){return a.id<b.id;});
+    Segment::Cursor<int> ids(old);
+    Buffer<int> ordered(out);
+    it=v.begin();
+    while(ids.more()){
+        int id=ids.get();ids.pos++;
+        if(frozen.contains(id))continue;
+        while(it!=v.end() && it->id<id)ordered.add((it++)->id);
+        ordered.add(id);
+    }
+    while(it!=v.end())ordered.add((it++)->id);
+    ordered.flush();
+    require(lseek(out.fd,0,SEEK_SET)==0);
+    out.writeAll(&h,sizeof(h));out.sync();
+}
+}
+class Native {
+    using Table=native_detail::Table;
+    using Segment=native_detail::Segment;
+    using File=native_detail::File;
+    using Record=native_detail::Record;
+    static string openDirectory(const string& root){
+        if(fs::exists(root+"/changes.db"))
+            throw runtime_error("SQLite data present: use the offline copy tool");
+        auto name=root+"/native";
+        fs::create_directory(name);
+        return name;
+    }
+    string dir;
+    File directory;
+    unique_ptr<Shard> base[4];
+    struct View {
+        mutex lock;
+        uint64_t epoch=0;
+        int key=-1,previous=-1;
+        size_t size=0;
+        Point points[2048];
+    };
+    unique_ptr<View[]> views;
+    size_t viewCount;
+    mutex pages[4],writer,state;
+    native_detail::Grid grid{};
+    int capacity;
+    size_t logged=0;
+    shared_ptr<Table> active,frozen;
+    shared_ptr<Segment> segment;
+    unique_ptr<File> log;
+    uint64_t epoch=0;
+    condition_variable cv;
+    bool stop=false,poisoned=false;
+    exception_ptr failure;
+    thread worker;
+
+    string journal(uint64_t gen)const{return dir+"/log-"+to_string(gen);}
+    void replay(File& input){
+        off_t len=lseek(input.fd,0,SEEK_END),pos=0;
+        require(len>=0);
+        while(len-pos>=off_t(sizeof(Record))){
+            Record r;
+            input.readAt(&r,sizeof(r),pos);
+            require(r.magic==0x47544c01 && r.count==~r.inverse && r.count>0 && r.count<=1048576);
+            off_t size=sizeof(Point)*r.count;
+            if(len-pos<off_t(sizeof(r))+size)break;
+            vector<Point> batch(r.count);
+            input.readAt(batch.data(),size,pos+sizeof(r));
+            require(native_detail::checksum(batch)==r.sum);
+            for(auto p:batch)active->put(p);
+            logged+=r.count;
+            pos+=sizeof(r)+size;
+        }
+        if(pos!=len){require(ftruncate(input.fd,pos)==0);input.sync();}
+    }
+    void check(){
+        if(failure)rethrow_exception(failure);
+        require(!poisoned);
+    }
+    void publish(const Table& source,const Segment* old,uint64_t generation){
+        string tmp=dir+"/building";
+        native_detail::merge(tmp,generation,old,source);
+        auto next=make_shared<Segment>(tmp);
+        require(rename(tmp.c_str(),(dir+"/segment").c_str())==0);
+        directory.sync();
+        require(unlink(journal(generation).c_str())==0);
+        lock_guard lock(state);
+        segment=std::move(next);
+        frozen.reset();
+        cv.notify_all();
+    }
+    void run(){
+        try{
+            while(true){
+                unique_lock lock(state);
+                cv.wait(lock,[&]{return stop || frozen;});
+                if(!frozen)return;
+                auto src=frozen;
+                auto old=segment;
+                auto generation=epoch-1;
+                lock.unlock();
+                publish(*src,old.get(),generation);
+            }
+        }catch(...){
+            lock_guard lock(state);failure=current_exception();cv.notify_all();
+        }
+    }
+    void rotate(){
+        unique_lock lock(state);
+        cv.wait(lock,[&]{return failure || !frozen;});check();
+        auto next=make_shared<Table>(capacity,grid);
+        frozen=active;active=std::move(next);
+        log.reset();logged=0;++epoch;
+        cv.notify_all();
+    }
+public:
+    int baseCount=0;
+    // The budget covers the snapshot page cache, two tables and merge sort scratch.
+    explicit Native(const string& pathName,int mib=8):
+        dir(openDirectory(pathName)),directory(dir,O_RDONLY){
+        require(mib>=2 && mib<=128);
+        require(flock(directory.fd,LOCK_EX|LOCK_NB)==0);
+        int bytes=mib*1024*1024;
+        capacity=1;
+        while(2*capacity*(2*32+12)<=bytes*3/4)capacity*=2;
+        viewCount=(bytes-76*capacity)/2/sizeof(View);
+        views.reset(new View[viewCount]);
+        int slots=(bytes-76*capacity-viewCount*sizeof(View))/(4*4096);
+        for(int i=0;i<4;i++){
+            base[i]=make_unique<Shard>(pathName,i,slots);
+            require(base[i]->h.grid==base[0]->h.grid);
+            baseCount+=base[i]->h.points;
+        }
+        grid.grid=base[0]->h.grid;
+        if(fs::exists(dir+"/segment")){
+            segment=make_shared<Segment>(dir+"/segment");
+            epoch=segment->h.epoch;
+            fs::remove(journal(epoch));
+        }
+        for(;;){
+            logged=0;
+            ++epoch;
+            active=make_shared<Table>(capacity,grid);
+            if(!fs::exists(journal(epoch)))break;
+            log=make_unique<File>(journal(epoch),O_RDWR|O_APPEND);
+            replay(*log);
+            if(!fs::exists(journal(epoch+1)))break;
+            publish(*active,segment.get(),epoch);
+            log.reset();
+        }
+        worker=thread([this]{run();});
+    }
+    ~Native(){
+        {lock_guard lock(state);stop=true;cv.notify_all();}
+        worker.join();
+    }
+    void apply(span<const Point> batch){
+        if(batch.empty())return;
+        require(batch.size()<=size_t(capacity));
+        for(auto p:batch)require(p.id>=0 && (p.x==-1 || (p.x>=0 && p.x<Side && p.y>=0 && p.y<Side)));
+        lock_guard write(writer);
+        {lock_guard lock(state);check();}
+        if(logged+batch.size()>size_t(capacity))rotate();
+        try{
+            if(!log){
+                log=make_unique<File>(journal(epoch),O_RDWR|O_CREAT|O_EXCL|O_APPEND);
+                directory.sync();
+            }
+            uint32_t n=batch.size();
+            Record r{0x47544c01,n,~n,native_detail::checksum(batch)};
+            log->writeAll(&r,sizeof(r));
+            log->writeAll(batch.data(),batch.size_bytes());
+            log->sync();
+            logged+=n;
+            unique_lock lock(active->gate);
+            for(auto p:batch)active->put(p);
+        }catch(...){
+            lock_guard lock(state);poisoned=true;throw;
+        }
+    }
+    void checkpoint(){
+        lock_guard write(writer);
+        if(!active->rows.empty())rotate();
+        unique_lock lock(state);
+        cv.wait(lock,[&]{return failure || !frozen;});check();
+    }
+    template<class F> void eachOverride(F emit){
+        checkpoint();
+        lock_guard lock(state);
+        Segment::Cursor<Point> rows(segment.get());
+        while(rows.more()){emit(rows.get());++rows.pos;}
+    }
+    void search(Top& t,Stats& stats){
+        shared_ptr<Table> a,b;
+        shared_ptr<Segment> disk;
+        {lock_guard lock(state);check();a=active;b=frozen;disk=segment;}
+        shared_lock read(a->gate);
+        bool dirty=!a->rows.empty() || bool(b);
+        auto shadow=[&](int id){return dirty && (a->contains(id)||(b && b->contains(id)));};
+        Segment::Cursor<Point> rows(disk.get());
+        Segment::Cursor<int> ids(disk.get());
+        for(auto region:split(0,0,Side,t.q)){
+            if(region.lower>t.limit)break;
+            ++stats.calls;
+            auto& shard=*base[region.index];
+            auto leaf=[&](int i){
+                int key=region.index*grid.grid*grid.grid+i;
+                a->each(key,[&](Point p){t.add(p);});
+                if(b)b->each(key,[&](Point p){if(!a->contains(p.id))t.add(p);});
+                // Cache only the immutable layers. Always recheck both newer tables.
+                auto& view=views[(uint64_t(uint32_t(key)*2654435761u)*viewCount)>>32];
+                unique_lock viewLock(view.lock);
+                uint64_t generation=disk?disk->h.epoch:0;
+                if(view.key==key && view.epoch==generation){
+                    for(size_t k=0;k<view.size;k++)
+                        if(!shadow(view.points[k].id))t.add(view.points[k]);
+                    return;
+                }
+                bool fill=view.previous==key;
+                view.previous=key;
+                if(fill){view.key=-1;view.size=0;}
+                else viewLock.unlock();
+                auto offer=[&](Point p){
+                    if(fill){
+                        if(view.size==2048)fill=false;
+                        else view.points[view.size++]=p;
+                    }
+                    if(!shadow(p.id))t.add(p);
+                };
+                rows.seek([&](Point p){return grid.key(p)<key;});
+                while(rows.more()){
+                    Point p=rows.get();
+                    if(grid.key(p)!=key)break;
+                    offer(p);
+                    ++rows.pos;
+                }
+                for(auto j=shard.offsets[i];j<shard.offsets[i+1];++j){
+                    Page page;
+                    {lock_guard lock(pages[region.index]);page=shard.load(j,stats);}
+                    if(!page.count)continue;
+                    ids.seek([&](int id){return id<page.rows[0].id;});
+                    for(unsigned k=0;k<page.count;k++){
+                        Point p=page.rows[k];
+                        if(ids.more() && ids.get()==p.id){++ids.pos;continue;}
+                        offer(p);
+                    }
+                }
+                if(fill){view.epoch=generation;view.key=key;}
+            };
+            shard.visitCells(region,t,leaf);
+        }
+    }
+};
+}

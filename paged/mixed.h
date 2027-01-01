@@ -245,6 +245,8 @@ public:
     Mixed(const string& dir,int slots=32768,int pages=64,int cells=64,unsigned trigger=0,unsigned delay=0,bool reclaim=false):
         threshold(trigger),quiet(delay),recent(slots),ids(slots,-1),views(cells),positions(slots){
         require(slots>0);
+        if(access((dir+"/native").c_str(),F_OK)==0)
+            throw runtime_error("native data present: use the offline copy tool");
         for(int i=0;i<4;i++){
             shards[i]=make_unique<Shard>(dir,i,pages);
             require(shards[i]->h.grid==shards[0]->h.grid);
@@ -345,6 +347,19 @@ public:
         require(sqlite3_step(st)==SQLITE_ROW);
         for(int i=0;i<3;i++)result[i]=sqlite3_column_int64(st,i);
         check(sqlite3_finalize(st));return result;
+    }
+    // Export the current logical overrides, including retired deletes. Single owner.
+    template<class F> void eachOverride(F emit){
+        require(valid);
+        auto st=prepare(readPack?
+            "SELECT id,x,y FROM delta UNION ALL SELECT id,-1,0 FROM loc WHERE cell=-1":
+            "SELECT id,x,y FROM delta");
+        try {
+            while(sqlite3_step(st)==SQLITE_ROW)
+                emit(Point{sqlite3_column_int(st,1),sqlite3_column_int(st,2),sqlite3_column_int(st,0)});
+        }catch(...){sqlite3_finalize(st);throw;}
+        check(sqlite3_finalize(st));
+        for(int key=0;key<int(hasPack.size());key++)if(hasPack[key])packedRows(key,emit);
     }
     void checkpoint(){exec("PRAGMA wal_checkpoint(TRUNCATE)");}
 };
