@@ -33,7 +33,45 @@ struct Top {
     }
 };
 
-template<bool Compact> class BasicTree {
+template<bool Compact, unsigned Step=0, unsigned Slack=0, bool Pool=false> class BasicTree {
+    static_assert(Step==0 || Step==8 || Step==16);
+    static_assert(Slack==0 || Slack<Step);
+    static_assert(!Pool || Step==16);
+    using Rows=std::vector<Point>;
+    std::array<std::vector<Rows>,Pool?4:0> recycled;
+    void resizeRows(Rows& rows,size_t target) {
+        Rows next;
+        if constexpr(Pool) {
+            if(target && target<=64) {
+                auto& bin=recycled[target/16-1];
+                if(!bin.empty()) {
+                    next.swap(bin.back());
+                    bin.pop_back();
+                }
+            }
+        }
+        next.reserve(target);
+        next.insert(next.end(),rows.begin(),rows.end());
+        rows.swap(next);
+        if constexpr(Pool) {
+            size_t cap=next.capacity();
+            if(cap && cap<=64 && cap%16==0) {
+                auto& bin=recycled[cap/16-1];
+                if(bin.size()<512) {
+                    next.clear();
+                    bin.push_back(std::move(next));
+                }
+            }
+        }
+    }
+    size_t recycledBytes() const {
+        size_t total=0;
+        for(auto& bin:recycled) {
+            total+=bin.capacity()*sizeof(Rows);
+            for(auto& r:bin) total+=r.capacity()*sizeof(Point);
+        }
+        return total;
+    }
     struct Node {
         std::unique_ptr<Node[]> children;
         std::vector<Point> rows;
@@ -87,6 +125,12 @@ template<bool Compact> class BasicTree {
             }
             slots[p.id]=(a.last<<6)|(pos&63);
         } else slots[p.id]={&a,a.rows.size()};
+        if constexpr(Step) {
+            if(a.rows.size()==a.rows.capacity() && a.rows.size()<64) {
+                if constexpr(Pool) resizeRows(a.rows,a.rows.size()+Step);
+                else a.rows.reserve(a.rows.size()+Step);
+            }
+        }
         a.rows.push_back(p);
     }
     void insert(Node& a,Point p,int side) {
@@ -117,6 +161,12 @@ template<bool Compact> class BasicTree {
             a.rows[j]=a.rows.back();
             slots[a.rows[j].id]=slots[p.id];
             a.rows.pop_back();
+            if constexpr(Step) {
+                size_t n=a.rows.size(), cap=a.rows.capacity();
+                if((cap<=64 && (n==0 || cap>=n+Step+Slack)) || (cap>64 && n<=cap/4)) {
+                    resizeRows(a.rows,n>64 ? n*2 : (n+Step-1)/Step*Step);
+                }
+            }
             if constexpr(Compact) if(a.rows.size()%64==0) popBlock(a);
             slots[p.id]={};
         }
@@ -173,9 +223,22 @@ public:
         if(s.node) erase(root,s.node->rows[s.pos],Side);
     }
     void search(Top& t) const {visit(root,0,0,Side,t);}
-    size_t bytes() const {return sizeof(*this)+blocks.capacity()*sizeof(Block)+slots.capacity()*sizeof(Slot)+allocated(root);}
+    size_t directoryBytes() const {return blocks.capacity()*sizeof(Block);}
+    static size_t rowBytes(const Node& a) {
+        size_t total=a.rows.capacity()*sizeof(Point);
+        if(a.children) for(int i=0;i<4;i++) total+=rowBytes(a.children[i]);
+        return total;
+    }
+    size_t rowBytes() const {return rowBytes(root);}
+    size_t bytes() const {return sizeof(*this)+recycledBytes()+blocks.capacity()*sizeof(Block)+slots.capacity()*sizeof(Slot)+allocated(root);}
 };
-#ifdef GT_COMPACT
+#ifdef GT_POOL
+using Tree=BasicTree<true,16,0,true>;
+#elif defined(GT_SLACK)
+using Tree=BasicTree<true,16,GT_SLACK>;
+#elif defined(GT_STEP)
+using Tree=BasicTree<true,GT_STEP>;
+#elif defined(GT_COMPACT)
 using Tree=BasicTree<true>;
 #else
 using Tree=BasicTree<false>;

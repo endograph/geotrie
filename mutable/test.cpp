@@ -3,7 +3,25 @@
 #include <random>
 #include <cstdio>
 using namespace moving;
+template<bool Pool> void checkCapacityRecovery() {
+    // Cycle two leaves through 32/32 and 16/48 without changing topology.
+    BasicTree<true,16,0,Pool> tree(65);
+    for(int i=0;i<65;i++)
+        tree.put({i<32?0:Side-1,i==64?Side-1:0,i});
+    size_t baseline=tree.bytes();
+    for(int cycle=0;cycle<100;cycle++) {
+        for(int i=0;i<16;i++) tree.put({Side-1,0,i});
+        for(int i=0;i<16;i++) tree.put({0,0,i});
+        if(Pool && cycle==0) baseline=tree.bytes();
+        assert(tree.bytes()==baseline);
+        Top t({0,0,0},0);
+        tree.search(t);
+        assert(t.n==10 && t.hits[9].second==9);
+    }
+}
 int main() {
+    checkCapacityRecovery<false>();
+    checkCapacityRecovery<true>();
     constexpr int N=2048;
     Tree tree(N);
     std::vector<Point> live(N);

@@ -99,3 +99,34 @@ Medians over four trials per layout and cache setting. Index allocation fell 31%
 | 16 MiB | Compact | 80.0 | 39,213 | 2,417,996 | 422 / 20,749 | 0.646 / 3.729 |
 
 Throughput changes vary in direction. Four rounds on a shared host cannot establish equivalence. Both layouts passed 7,694 comparisons each under AddressSanitizer and UndefinedBehaviorSanitizer, including moves across power-of-two boundaries and coincident points.
+
+## Sustained churn
+
+The compact tree's row vectors grew geometrically and retained their largest allocation even after points moved elsewhere. In the first seed, ten million moves increased reserved row storage by 15.9 MB. The block directory held steady at 2 MiB.
+
+Compile with `-DGT_STEP=16` for the compact tree with 16-row allocation increments. When a full increment becomes empty, the leaf copies its remaining points to a smaller vector. Lookups use row offsets so the copy never needs to rewrite the ID table. Ordinary leaves hold at most 64 rows and leave fewer than 16 slots unused on the tested standard library. Oversized leaves of coincident points retain geometric growth above 64 and shrink at one-quarter occupancy to avoid repeatedly copying a large array. This controls slack in individual leaves. It does not cap process RAM, block directory capacity or the number of leaves under a changing distribution.
+
+Run `sh churn.sh > churn.csv` and `python3 churn_report.py` from this directory. Each trial uses a fresh process, two million uniform points and ten million uniform random relocations with replacement. The three seeds rotate execution order. At each of 22 checkpoints we record allocated tree capacity, process RSS and peak RSS, then check agreement of 256 deterministic nearby searches by checksum across layouts. There is no SQLite, concurrent traffic or retained trace in these runs. Time per move includes random generation and excludes checkpoint work. RSS depends on the allocator and OS. These measurements are from an Apple M4.
+
+| Layout | Initial → final bytes/point | Initial → final process MiB |
+|---|---:|---:|
+| Prior compact | 23.77 → 31.75 | 58.61 → 89.58 |
+| Groups of 8 | 20.17 → 20.17 | 68.58 → 81.52 |
+| Groups of 16 | 21.57 → 21.57 | 64.42 → 64.53 |
+
+Medians of three seeds. The 16-row layout used 28% less resident RAM at ten million moves, though it cost about 6 MiB more at startup. The 8-row result illustrates why counting vector capacity alone is insufficient.
+
+### Reusing buffers
+
+**Use `-DGT_POOL` for sustained movement.** In a repeat the 16-row layout kept tree capacity flat but median RSS rose to 79.72 MiB. Delaying a shrink by four rows reduced allocator traffic but retained extra capacity. The pooled layout instead reuses buffers within the tree. It retains up to 512 empty vectors for each of 16, 32, 48 and 64 rows, at most 960 KiB of row payload on this build plus bookkeeping. It counts both in total tree bytes. There is no periodic repack.
+
+Reproduce with `sh churn.sh slack > slack.csv`, `sh churn.sh pool > pool.csv` and `sh churn.sh pool 107 73 81073 > repeat-pool.csv`. Pass each file to `python3 churn_report.py`. In the CSV step column, 0 is the old compact tree, 8 and 16 are row increments, 4 means a 16-row increment with four rows of shrink slack and 32 denotes the pooled 16-row layout. Checksums test agreement within each run. They are supplemented by exhaustive reference queries in test.cpp.
+
+| Trial | Layout | Start → final RSS MiB | Final B/point | Median ns/move |
+|---|---|---:|---:|---:|
+| First | Prior compact | 58.25 → 89.12 | 31.75 | 275 |
+| First | Pooled | 64.56 → 64.69 | 21.76 | 276 |
+| Repeat | Prior compact | 58.09 → 89.00 | 31.74 | 288 |
+| Repeat | Pooled | 64.50 → 64.62 | 21.76 | 295 |
+
+The pool adds about 6 MiB at startup. Median relocation time increased by 0.3% and 2.5% respectively. Timings varied substantially by seed and run. The stable footprint applies to this fixed population and uniform workload. A separate concurrent SQLite smoke test passed final snapshot checks at two million points with one writer, two readers and a 1 MiB cache target. Both compact and pooled layouts passed 7,694 sanitizer-backed comparisons each plus a capacity recovery regression.
