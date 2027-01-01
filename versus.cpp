@@ -1,4 +1,4 @@
-// versus DATA SEED file|curve   GeoTrie against nanoflann 2.1.1 and S2. One thread, engines take turns.
+// versus DATA SEED file|curve   GeoTrie against nanoflann 2.1.1, S2 and GeoCell. One thread, engines take turns.
 #include "geotrie.h"
 #include "data.h"
 #include <nanoflann.hpp>
@@ -8,6 +8,9 @@
 #include "s2/s2latlng.h"
 #include "s2/s2point_index.h"
 #include "s2/s2region_coverer.h"
+#pragma clang fp contract(off) // GeoCell's error bounds need this. The others keep the compiler's default.
+#include "earth/places.h"
+#pragma clang fp contract(on)
 #include <functional>
 #include <malloc/malloc.h>
 #include <numeric>
@@ -65,6 +68,9 @@ int main(int c, char** a) {
   auto k3 = built("nanoflann", [&]{ return make_shared<KD3>(3,c3,nanoflann::KDTreeSingleIndexAdaptorParams(leaf)); });
   es.push_back({"nanoflann","circle",lean(k3)}); es.push_back({"nanoflann, with distances","circle",kd(k3)});
   es.push_back({"nanoflann","nearest 10",[k3](const Q& q, Out& o) { double d[10]; o.resize(10); (void)k3->knnSearch(q.v.data(),10,o.data(),d); }});
+  // GeoCell only answers the ten nearest
+  auto cells = built("GeoCell", [&]{ return make_shared<earth::Places>(V.data(), n); });
+  es.push_back({"GeoCell","nearest 10",[cells](const Q& q, Out& o) { o.resize(10); o.resize(cells->search(q.v, o.data())); }});
   if (!world) { // and its box query on plain latitude and longitude: the same job as GeoTrie::find
     auto boxf = [](shared_ptr<KD2> t) { return [t](const Q& q, Out& o) { auto A=geotrie::circle(q.lat,q.lon,q.m).part[0]; KD2::BoundingBox b; b[0].low=geotrie::latOf(geotrie::key(A.south,A.west)); b[0].high=geotrie::latOf(geotrie::key(A.north,A.east)); b[1].low=geotrie::lonOf(geotrie::key(A.south,A.west)); b[1].high=geotrie::lonOf(geotrie::key(A.north,A.east)); nanoflann::BoxResultSet<u32> s(o); (void)t->findWithinBox(s,b); }; };
     low=1e18; size_t l2=10; for (size_t f:{10,20,40,80}) { auto t=make_shared<KD2>(2,c2,nanoflann::KDTreeSingleIndexAdaptorParams(f)); if (double x=score(boxf(t)); x<low) low=x, l2=f; }

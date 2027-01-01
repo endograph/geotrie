@@ -67,16 +67,17 @@
 <caption>Searching 1,016,439 real street points · Times in µs</caption>
 <thead><tr><th scope="col">Search</th><th scope="col">GeoTrie</th><th scope="col">nanoflann</th><th scope="col">Google S2</th></tr></thead>
 <tbody>
-<tr><th scope="row">Within 50 m · median</th><td><b>0.29</b></td><td>0.67</td><td>4.38</td></tr>
-<tr><th scope="row">Within 500 m · median</th><td><b>4.83</b></td><td>10.71</td><td>14.67</td></tr>
-<tr><th scope="row">Within 500 m · p99</th><td><b>11.42</b></td><td>28.83</td><td>29.08</td></tr>
-<tr><th scope="row">Within 2 km · median</th><td><b>40.25</b></td><td>97.29</td><td>60.21</td></tr>
-<tr><th scope="row">Rough 500 m · median</th><td><b>1.17</b></td><td>10.58</td><td>3.58</td></tr>
-<tr><th scope="row">Ten nearest · p99</th><td>2.00</td><td><b>1.42</b></td><td>13.42</td></tr>
-<tr><th scope="row">Add a place · mean</th><td><b>0.12</b></td><td>0.50</td><td>0.34</td></tr>
+<tr><th scope="row">Within 50 m · median</th><td><b>0.25</b></td><td>0.63</td><td>4.17</td></tr>
+<tr><th scope="row">Within 500 m · median</th><td><b>4.71</b></td><td>10.13</td><td>13.96</td></tr>
+<tr><th scope="row">Within 500 m · p99</th><td><b>11.38</b></td><td>27.04</td><td>28.58</td></tr>
+<tr><th scope="row">Within 2 km · median</th><td><b>38.46</b></td><td>96.08</td><td>59.17</td></tr>
+<tr><th scope="row">Rough 500 m · median</th><td><b>1.17</b></td><td>10.21</td><td>3.33</td></tr>
+<tr><th scope="row">Ten nearest · p99</th><td>1.71</td><td><b>1.29</b></td><td>12.42</td></tr>
+<tr><th scope="row">Add a place · mean</th><td><b>0.10</b></td><td>0.47</td><td>0.32</td></tr>
 <tr><th scope="row">Index bytes per place</th><td>14.3</td><td><b>10.5</b></td><td>55.2</td></tr>
 </tbody></table>
 </div><footer><b>GeoTrie found everything within 500 m in less than half nanoflann’s time.</b><br>Amber marks the lowest number in each row. “Rough” may include places just outside the circle. The other searches are exact.</footer>
+<p class="sibling"><b>Only want the ten nearest?</b> <a href="https://github.com/endograph/geotrie/tree/geocell">GeoCell ↗</a>, GeoTrie’s sibling, has a p99 of <b>0.42 µs</b>. It works the answers out ahead of time, so it takes 74 bytes per place and has to be rebuilt when places change.</p>
 <a class="notes" href="#limits">Test conditions and limits ↓</a>
 </section>
 <section id="video"><h2>Watch a search</h2>
@@ -142,10 +143,10 @@
 </section>
 <details id="limits"><summary>Benchmarks &amp; limits</summary>
 <p><b>The test.</b> OpenStreetMap street points in Tokyo, with circles drawn around randomly chosen points. One thread on an Apple M4. Each search counts its best of five tries. The table shows the middle result of three runs, each with 1,000 searches, or 400 at 2 km. The p99 rows show the slowest 1%. A sample of searches was checked against a full scan, with no errors.</p>
-<p><b>nanoflann 2.1.1.</b> It measures straight-line distance on a unit sphere, with its best block size of four. Each number is the faster of its ways to collect results. On a flat city map with smaller numbers, which only works for one region, it took 7.88 µs within 500 m. Its bytes leave out your own array of coordinates, which it needs. Adding uses its updatable tree, which took 172 bytes per place and searched about three times slower.</p>
+<p><b>nanoflann 2.1.1.</b> It measures straight-line distance on a unit sphere, with its best block size of four. Each number is the faster of its ways to collect results. On a flat city map with smaller numbers, which only works for one region, it took 7.96 µs within 500 m. Its bytes leave out your own array of coordinates, which it needs. Adding uses its updatable tree, which took 172 bytes per place and searched about three times slower.</p>
 <p><b>Google S2.</b> Each search time is the faster of its ready-made point index and a sorted list of S2 cells we wrote. Adding and bytes are for the point index. S2 also handles shapes, lines and regions, which this test doesn’t cover.</p>
 <p><b>Rough searches.</b> GeoTrie and nanoflann return the box around the circle, about 1.25 places per place wanted. S2’s cells were tuned for speed and returned 3.4.</p>
-<p><b>Ten nearest.</b> GeoTrie has no built-in version. The test widens a circle until it holds ten places, then ranks them.</p>
+<p><b>Ten nearest.</b> GeoTrie has no built-in version. The test widens a circle until it holds ten places, then ranks them. GeoCell ran the same searches in the same runs, with a median of 0.21 µs. It took 8 seconds to build, against 0.04 for GeoTrie, and its bytes also leave out your own coordinates.</p>
 <p><b>What it can’t do.</b> It stores points, not roads or buildings. It lives in memory and runs on arm64 only. Searches can run side by side, but not during a change.</p>
 <p><b>The video.</b> The search is recorded from the real engine. To fit the screen it shows a third of the places, 32 to a block instead of 256, and jumps on the third miss instead of the 17th.</p>
 <p><b>Check it yourself.</b> The <a href="https://github.com/endograph/geotrie">repository</a> has the code, tests and every raw result.</p>

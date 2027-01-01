@@ -35,6 +35,8 @@ th:first-child {text-align:left;padding-left:0}
 thead th {color:#93a5b7}
 footer,.notes {font-size:14px}
 footer {margin:18px 0 6px}
+.sibling {border-left:1px solid var(--amber);padding-left:20px;margin:24px 0 18px}
+.sibling a {color:var(--amber)}
 b,h3 {color:var(--paper);font-weight:550}
 .layouts,.pipeline {display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:36px 0;font-size:16px}
 article,.region {display:grid;grid-template-columns:96px 1fr;gap:24px;align-items:center}

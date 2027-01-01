@@ -119,18 +119,19 @@ After moving every place once, 2 km searches were 18% slower and the index took 
 
 Every area, engine and percentile: [results/report.md](results/report.md).
 
-### Against nanoflann and S2
+### Against nanoflann, S2 and GeoCell
 
 The same streets, best of five tries, p50 / p99 in µs, medians of three seeds ([versus.sh](versus.sh), `results/versus-*`):
 
 | | 50 m | 500 m | 2 km | Ten nearest | Add | Bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| **GeoTrie**, exact circle | 0.29 / 0.79 | 4.8 / 11 | 40 / 76 | 0.58 / 2.0 | 0.12 | 14.3 |
-| nanoflann 2.1.1 | 0.67 / 2.0 | 11 / 29 | 97 / 165 | 0.67 / 1.4 | 0.50 | 10.5 and your points |
-| S2, the faster of two ways | 4.4 / 15 | 15 / 29 | 60 / 138 | 6.5 / 13 | 0.34 | 55.2 |
+| **GeoTrie**, exact circle | 0.25 / 0.71 | 4.7 / 11 | 38 / 72 | 0.54 / 1.7 | 0.10 | 14.3 |
+| nanoflann 2.1.1 | 0.63 / 2.0 | 10 / 27 | 96 / 157 | 0.63 / 1.3 | 0.47 | 10.5 and your points |
+| S2, the faster of two ways | 4.2 / 14 | 14 / 29 | 59 / 143 | 6.1 / 12 | 0.32 | 55.2 |
+| [GeoCell](https://github.com/endograph/geotrie/tree/geocell) | | | | **0.21 / 0.42** | rebuild, 8 s | 74 and your points |
 
 GeoTrie's times include checking each distance against your own coordinates. On a flat city map in 32-bit floats,
-nanoflann takes 7.9 µs at 500 m. Its adds use the updatable tree, 172 bytes a place and about three times slower to search.
+nanoflann takes 8.0 µs at 500 m. Its adds use the updatable tree, 172 bytes a place and about three times slower to search.
 
 ### Reading these fairly
 
@@ -152,6 +153,7 @@ nanoflann takes 7.9 µs at 500 m. Its adds use the updatable tree, 172 bytes a p
 | Evenly spread data, or one known area size in one city | Dense grid. It is simpler |
 | Many more changes than searches, always small areas | Hash grid |
 | Shapes with extent, such as polygons and roads | R-tree. This holds points only |
+| Only the ten nearest wanted, and places rarely change | [GeoCell](https://github.com/endograph/geotrie/tree/geocell) |
 | Data already in a database, and milliseconds are fine | SQLite's R-tree |
 
 ## Where it loses
@@ -191,7 +193,7 @@ sh test.sh                                           # seconds
 TOKYO=/dir/with/tsvs sh bench.sh find tokyo-streets 1  # under a minute. SHOW=1 prints instead of saving
 TOKYO=/dir/with/tsvs sh all.sh                       # everything in results/, about ten minutes
 python3 report.py > results/report.md
-TOKYO=/dir/with/tsvs sh versus.sh tokyo-streets 1     # against nanoflann and S2, about a minute
+TOKYO=/dir/with/tsvs sh versus.sh tokyo-streets 1     # against nanoflann, S2 and GeoCell, about a minute
 ```
 
 The benchmark needs Homebrew's abseil and sqlite, cmake, and git to fetch LevelDB. The Tokyo files come
