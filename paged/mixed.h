@@ -10,9 +10,15 @@
 namespace paged {
 // One owner. SQLite holds every override. The direct-mapped RAM tree can be discarded.
 class Mixed {
+    friend class Background;
     unique_ptr<Shard> shards[4];
     sqlite3* db=nullptr;
     sqlite3_stmt *put=nullptr,*hidden=nullptr,*cold=nullptr;
+    // The background engine uses a high-water mark to avoid looking up IDs
+    // that cannot yet have a packed copy. Mixed uses its original SQL trigger.
+    bool explicitMask=false;
+    int maxPacked=-1;
+    sqlite3_stmt *mask=nullptr,*forget=nullptr;
     sqlite3_stmt *readPack=nullptr,*readStale=nullptr;
     vector<unsigned> pressure;
     vector<bool> hasPack;
@@ -56,6 +62,7 @@ class Mixed {
         long count=0;
         while(sqlite3_step(cold)==SQLITE_ROW){
             int id=sqlite3_column_int(cold,0);
+            maxPacked=max(maxPacked,id);
             if(key>=0)rows[id]={sqlite3_column_int(cold,1),sqlite3_column_int(cold,2),id};
             ++count;
         }
@@ -100,6 +107,35 @@ class Mixed {
         sqlite3_stmt* st=nullptr;
         check(sqlite3_prepare_v2(db,sql,-1,&st,nullptr));
         return st;
+    }
+    void enablePacking(){
+        if(readPack)return;
+        {
+            exec("BEGIN IMMEDIATE;"
+                 "CREATE TABLE IF NOT EXISTS pages(cell INTEGER,seq INTEGER,data BLOB,PRIMARY KEY(cell,seq)) WITHOUT ROWID;"
+                 "CREATE TABLE IF NOT EXISTS loc(id INTEGER PRIMARY KEY,cell INTEGER);"
+                 "CREATE TABLE IF NOT EXISTS stale(cell INTEGER,id INTEGER,PRIMARY KEY(cell,id)) WITHOUT ROWID;"
+                 "CREATE TRIGGER IF NOT EXISTS supersede AFTER INSERT ON delta BEGIN "
+                 "INSERT INTO stale SELECT cell,id FROM loc WHERE id=new.id AND cell>=0;"
+                 "DELETE FROM loc WHERE id=new.id; END;COMMIT;");
+            if(explicitMask){
+                exec("DROP TRIGGER supersede");
+                auto high=prepare("SELECT coalesce(max(id),-1) FROM loc");
+                require(sqlite3_step(high)==SQLITE_ROW);
+                maxPacked=sqlite3_column_int(high,0);
+                check(sqlite3_finalize(high));
+                mask=prepare("INSERT INTO stale SELECT cell,id FROM loc WHERE id=? AND cell>=0");
+                forget=prepare("DELETE FROM loc WHERE id=?");
+            }
+            readPack=prepare("SELECT data FROM pages WHERE cell=? ORDER BY seq");
+            readStale=prepare("SELECT id FROM stale WHERE cell=? ORDER BY id");
+            auto st=prepare("SELECT cell FROM pages WHERE seq=0");
+            while(sqlite3_step(st)==SQLITE_ROW)hasPack.at(sqlite3_column_int(st,0))=true;
+            check(sqlite3_finalize(st));
+        }
+        sqlite3_finalize(hidden);
+        hidden=prepare("SELECT id FROM delta WHERE id BETWEEN ?1 AND ?2 UNION ALL "
+                       "SELECT id FROM loc WHERE id BETWEEN ?1 AND ?2 ORDER BY id");
     }
     // Admit a cell on its second visit. Never retain more than 2048 rows per entry.
     struct View {int key=-1,previous=-1;vector<Point> rows;};
@@ -206,7 +242,7 @@ public:
     long retired=0,rewritten=0,merges=0;
     long evictions=0,viewHits=0;
     int baseCount=0;
-    Mixed(const string& dir,int slots=32768,int pages=64,int cells=64,unsigned trigger=0,unsigned delay=0):
+    Mixed(const string& dir,int slots=32768,int pages=64,int cells=64,unsigned trigger=0,unsigned delay=0,bool reclaim=false):
         threshold(trigger),quiet(delay),recent(slots),ids(slots,-1),views(cells),positions(slots){
         require(slots>0);
         for(int i=0;i<4;i++){
@@ -216,6 +252,8 @@ public:
         }
         grid=shards[0]->h.grid;w=shards[0]->w;
         check(sqlite3_open((dir+"/changes.db").c_str(),&db));
+        explicitMask=reclaim;
+        if(reclaim)exec("PRAGMA auto_vacuum=INCREMENTAL");
         exec("PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;PRAGMA cache_size=-2048;"
              "PRAGMA mmap_size=0;PRAGMA wal_autocheckpoint=512;"
              "CREATE TABLE IF NOT EXISTS delta(id INTEGER PRIMARY KEY,cell INTEGER,x INTEGER,y INTEGER);"
@@ -227,25 +265,10 @@ public:
         require(sqlite3_step(exists)==SQLITE_ROW);
         bool enabled=threshold || sqlite3_column_int(exists,0);
         check(sqlite3_finalize(exists));
-        if(enabled){
-            exec("BEGIN IMMEDIATE;"
-                 "CREATE TABLE IF NOT EXISTS pages(cell INTEGER,seq INTEGER,data BLOB,PRIMARY KEY(cell,seq)) WITHOUT ROWID;"
-                 "CREATE TABLE IF NOT EXISTS loc(id INTEGER PRIMARY KEY,cell INTEGER);"
-                 "CREATE TABLE IF NOT EXISTS stale(cell INTEGER,id INTEGER,PRIMARY KEY(cell,id)) WITHOUT ROWID;"
-                 "CREATE TRIGGER IF NOT EXISTS supersede AFTER INSERT ON delta BEGIN "
-                 "INSERT INTO stale SELECT cell,id FROM loc WHERE id=new.id AND cell>=0;"
-                 "DELETE FROM loc WHERE id=new.id; END;COMMIT;");
-            readPack=prepare("SELECT data FROM pages WHERE cell=? ORDER BY seq");
-            readStale=prepare("SELECT id FROM stale WHERE cell=? ORDER BY id");
-            auto st=prepare("SELECT cell FROM pages WHERE seq=0");
-            while(sqlite3_step(st)==SQLITE_ROW)hasPack.at(sqlite3_column_int(st,0))=true;
-            check(sqlite3_finalize(st));
-        }
+        if(enabled)enablePacking();
+        else hidden=prepare("SELECT id FROM delta WHERE id BETWEEN ? AND ? ORDER BY id");
         put=prepare("INSERT INTO delta VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET cell=excluded.cell,x=excluded.x,y=excluded.y");
         cold=prepare("SELECT id,x,y FROM delta WHERE cell=?");
-        hidden=prepare(enabled?
-            "SELECT id FROM delta WHERE id BETWEEN ?1 AND ?2 UNION ALL SELECT id FROM loc WHERE id BETWEEN ?1 AND ?2 ORDER BY id":
-            "SELECT id FROM delta WHERE id BETWEEN ? AND ? ORDER BY id");
         auto any=prepare(enabled?"SELECT EXISTS(SELECT 1 FROM delta) OR EXISTS(SELECT 1 FROM loc)":
                                  "SELECT EXISTS(SELECT 1 FROM delta)");
         require(sqlite3_step(any)==SQLITE_ROW);
@@ -256,6 +279,7 @@ public:
     Mixed(const Mixed&)=delete;
     ~Mixed(){
         sqlite3_finalize(put);sqlite3_finalize(hidden);sqlite3_finalize(cold);
+        sqlite3_finalize(mask);sqlite3_finalize(forget);
         sqlite3_finalize(readPack);sqlite3_finalize(readStale);
         sqlite3_close(db);
     }
@@ -265,6 +289,13 @@ public:
         valid=false; // On failure discard this instance and reopen from SQLite.
         exec("BEGIN IMMEDIATE");
         for(auto p:batch){
+            if(explicitMask && p.id<=maxPacked){
+                for(auto st:{mask,forget}){
+                    check(sqlite3_bind_int(st,1,p.id));
+                    require(sqlite3_step(st)==SQLITE_DONE);
+                    check(sqlite3_reset(st));
+                }
+            }
             check(sqlite3_bind_int(put,1,p.id));
             check(sqlite3_bind_int(put,2,cell(p)));
             check(sqlite3_bind_int(put,3,p.x));

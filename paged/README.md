@@ -92,3 +92,45 @@ Run `sh compact.sh` then `python3 compact_check.py`. The [counters](compact-coun
 The eager mixed run retired 49,975 rows cumulatively but only 2,099 remained packed. The delayed policy avoided all those merges, yet still paid for trigger checks and the second ID lookup. Neither stabilized write rates. On waves, delayed packing left 16,000 mutable rows and 112,000 packed IDs. It reduced changes.db by 36% and median search time in the settled patch by 46%, with 46% lower write throughput.
 
 All six traces matched the no-compaction ordered result checksums and preserved counts and query results on reopen. `sh mixed_test.sh` runs 4,936 reference comparisons per configuration under ASan and UBSan, plus forced packed moves, deletion, return to an old cell, eviction, delay and committed writer exit checks.
+
+## Background compaction
+
+[Background](background.h) is an opt-in owner for a Mixed database. The existing single-owner API and inline compactor are still available. A worker thread schedules a cell after a minimum number of arrivals and a quiet interval measured in subsequent commits. Each cell has a single deadline. An arrival pushes the deadline back even when the worker has queued that cell.
+
+```cpp
+paged::Background db(directory, 512, 32, 3, 5000);
+db.apply(batch);
+db.search(top, stats);
+db.drain();
+db.checkpoint();
+```
+
+The arguments after the directory are the arrival threshold, quiet commits, busy-time duty percentage and idle microseconds. The example targets 3% while busy and switches to catch-up after 5 ms without foreground requests. Zero percent means idle-only. Pacing uses the elapsed cost of one non-preemptible transaction to set the next permitted start. This is a soft time budget, not a CPU or I/O limit.
+
+- A single gate protects SQLite, cache entries, the mutable tree and publication of packed pages. Requests take priority between transactions. A request arriving during a transaction waits. Idle transactions can pack up to eight cells and check for waiting foreground callers between cells. Incremental vacuum runs when the eligible queue empties. Newly created background databases enable SQLite incremental auto-vacuum. Existing databases created without it may retain free pages.
+- The worker initializes packing tables on first use. It replaces the inline SQL trigger with explicit invalidation for IDs up to the largest packed ID seen. Reopening rebuilds that upper bound from the persistent location table. This shortcut benefits increasing IDs. Only one engine may own a directory at a time.
+- A successful apply has committed the input changes. Drain waits for eligible work only. It does not advance the quiet clock or force the last active cells to compact. Checkpoint truncates the WAL separately. Closing joins the worker and discards outstanding scheduling state. Pending point data remains durable. Call drain explicitly to finish eligible work and surface worker errors before close.
+
+### Benchmark contract
+
+Run `sh background.sh > background.csv` and `python3 background_check.py`. The script runs the same two traces described above, with three rotated orders per trace and fresh databases. Here writes are continuous, with probes only after the final checkpoint. Compare modes within this trial. Earlier runs had checkpoint and query pauses between blocks. The file-size figure is changes.db after checkpoint. The common immutable snapshot is excluded.
+
+- Foreground moves/s covers trace generation through the last acknowledged write, including waits for background transactions. Complete moves/s also covers waiting for eligible work, status collection and the final checkpoint. Drain time includes the status call. Early merges and eligible backlog are sampled on acquiring the gate after the last write. Inline and off have no worker counters.
+- The benchmark compares ordered result checksums for 1,000 neighborhood and 1,000 uniform probes across modes and after reopen. The new [sanitizer test](background_test.sh) checks mixed updates, eviction, duplicate coordinates, stepwise eligibility, process exit and recovery against full scans. It exercises idle-only, paced and unrestricted scheduling.
+
+### Results and decision
+
+Keep the worker experimental. The target was at least 95% of the write throughput of the uncompacted engine while preserving settled-area storage and query savings. It did not reliably pass. These are medians over three runs in [the main trial](background.csv) on a shared M4. Do not interpret the configured duty percentage as a bound on foreground latency.
+
+| Settling trace | Acknowledged moves/s | Complete moves/s | Drain ms | Batch p99 ms | Update DB MiB | Settled search µs |
+|---|---:|---:|---:|---:|---:|---:|
+| Off | 183,333 | 183,038 | 0 | 2.08 | 5.78 | 86.46 |
+| Inline | 98,998 | 98,875 | 0 | 6.21 | 3.72 | 55.42 |
+| 3% worker | 172,693 | 131,887 | 217 | 2.10 | 3.73 | 57.04 |
+| Idle only | 139,231 | 112,189 | 211 | 3.80 | 3.73 | 56.88 |
+
+The 3% worker packed a median seven cells before the burst ended and 105 during drain. It left 16,000 active IDs outside the 112,000 packed IDs, just like inline compaction. On the mixed trace, none of the 16 nominated cells settled. No merges occurred. Median foreground rates were 13,461 moves/s off, 11,977 inline, 16,056 paced and 16,548 idle-only. Variance was large even without compaction, so these numbers do not establish a speedup.
+
+A [second settling trial](light.csv) compared 1% and 3% pacing against a fresh control. Reproduce with `LIGHT=1 WORKLOADS=waves sh background.sh > light.csv` and `python3 background_check.py light.csv`. Control throughput fell to 123,483 moves/s. The 1% worker delivered 77,595 foreground and 65,081 complete moves/s. The 3% worker delivered 62,539 and 57,434. Batch p99 increased from 3.61 ms off to 11.00 and 13.63 ms respectively. Both retained the 3.73 MiB file and reached roughly 63 µs settled searches. Foreground stalls can admit catch-up work after 5 ms. The shared gate, SQLite writer and page reclamation remain possible sources of stalls. These trials do not isolate their individual contributions.
+
+All 33 runs matched ordered query digests, including reopen. The sanitizer test passed 2,955 full-scan comparisons and checked 500 concurrent reads during batches swapping two points. The previous mixed tests also passed with scheduling on and off.
