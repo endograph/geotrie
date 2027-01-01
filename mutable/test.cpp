@@ -1,0 +1,45 @@
+#include "tree.h"
+#include <cassert>
+#include <random>
+#include <cstdio>
+using namespace moving;
+int main() {
+    constexpr int N=2048;
+    Tree tree(N);
+    std::vector<Point> live(N);
+    std::mt19937 rng(31415);
+    int checks=0;
+    auto check=[&](Point p,int r) {
+        Top a(p,r);
+        tree.search(a);
+        std::vector<Top::Hit> hits;
+        for(auto v:live) if(v.x>=0) {
+            auto d=square(v.x-p.x)+square(v.y-p.y);
+            if(d<=square(r))hits.emplace_back(d,v.id);
+        }
+        std::sort(hits.begin(),hits.end());
+        assert(a.n==std::min<int>(10,hits.size()));
+        assert(std::equal(a.hits.begin(),a.hits.begin()+a.n,hits.begin()));
+        ++checks;
+    };
+    for(int i=N-1;i>=0;--i) tree.put(live[i]={0,0,i});
+    check({0,0,0},0);
+    for(int i=0;i<N;++i) {tree.remove(i);live[i].x=-1;}
+    check({0,0,0},Side);
+    for(int i=0;i<50000;++i) {
+        int id=rng()%N;
+        if(rng()%5==0) {tree.remove(id);live[id].x=-1;}
+        else {
+            int x=rng()%Side,y=rng()%Side;
+            if(i%2) {x=Side/2+int(rng()%11)-5;y=Side/2;}
+            if(i%23==0) x=y=Side-1;
+            tree.put(live[id]={x,y,id});
+        }
+        if(i%20==0) {
+            check({Side/2,Side/2,0},rng()%6);
+            check({int(rng()%Side),int(rng()%Side),0},rng()%(2*Side));
+            check({Side-1,Side-1,0},0);
+        }
+    }
+    printf("%d comparisons passed\n",checks);
+}
