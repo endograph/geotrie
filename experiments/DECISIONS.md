@@ -1,7 +1,7 @@
 # Experiments that did not go in
 
 What was tried, what it measured, and why main does not use it. All on one Apple M4,
-a shared host, December 31 2026. Code and raw results for the first two stay on local
+a shared host, December 31 2026 and January 1 2027. Code and raw results for the first two stay on local
 branches, at the commits named here.
 
 | Question | Decision |
@@ -9,6 +9,7 @@ branches, at the commits named here.
 | [Can a searched curve beat Hilbert?](#a-searched-curve-instead-of-hilbert) | No. Keep Hilbert |
 | [Can population shorten an address?](#population-weighted-address-prefixes) | No. Keep uniform addresses |
 | [Is Blood faster than C++ on the search kernel?](#blood-for-the-search-kernel) | No. Keep C++ |
+| [Would Blood help the storage runtime?](#blood-for-the-storage-runtime) | Not as its language. Its crash simulator found a bug |
 
 ## A searched curve instead of Hilbert
 
@@ -86,3 +87,22 @@ compiles to wasm, so a browser search does not need the port either.
 strangers. Blood checks every array access. Corrupted files were not tested.
 
 Code, rerun script and raw results: [blood](blood/README.md). Nothing else uses it.
+
+## Blood for the storage runtime
+
+**Question.** Would the native store in [paged](../paged/NATIVE.md) gain from Blood, in speed or
+in safety?
+
+**Result.** Not in speed. Of 0.26 s for 384,000 durable moves, 0.10 s is our own code, and the
+kernel port was no faster. In safety, yes: a small model of the commit protocol, run
+through Blood's simulated power cuts, showed that a torn journal tail made the store
+refuse to open. It reproduced in the C++ and is fixed there, with a regression test.
+
+**Decision.** Keep C++. Keep the model as a check to rerun when the commit protocol changes.
+It is not part of any test suite. It covers one layout and no threads, and it cannot see a lost
+directory or some skipped directory syncs.
+
+**Reopen if** the commit protocol is redesigned, or Blood can run its simulated disk under
+C++ code. Then the real store could be tested instead of a model.
+
+Code and rerun script: [blood/crash](blood/README.md#the-storage-runtime).

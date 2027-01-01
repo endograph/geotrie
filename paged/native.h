@@ -44,7 +44,38 @@ inline uint32_t checksum(span<const Point> rows){
     for(auto b:as_bytes(rows))h=(h^to_integer<unsigned char>(b))*16777619u;
     return h;
 }
-struct Record {uint32_t magic,count,inverse,sum;};
+struct Record {
+    uint32_t magic,count,inverse,sum;
+    bool valid()const{return magic==0x47544c01 && count==~inverse && count>0 && count<=1048576;}
+};
+// Was the record at pos never fully written? After a power cut a file can have its new
+// length while some 512-byte sectors are still zero, or hold the header but not the rows,
+// which are written after it. Any other damage is corruption. The caller checks that
+// nothing was acknowledged after this journal.
+inline bool torn(const File& input,off_t pos,off_t len,const Record& r){
+    off_t size=sizeof(r);
+    if(r.valid())size+=sizeof(Point)*off_t(r.count);
+    if(r.valid()?pos+size!=len:len-pos>off_t(sizeof(r)+sizeof(Point)*1048576))return false;
+    vector<char> tail(len-pos);
+    input.readAt(tail.data(),tail.size(),pos);
+    bool hole=false;
+    for(off_t i=r.valid()?pos+sizeof(r):pos;i<pos+size;){
+        off_t end=min(len,(i/512+1)*512);
+        hole|=all_of(tail.begin()+(i-pos),tail.begin()+(end-pos),[](char c){return !c;});
+        i=end;
+    }
+    if(!hole)return false;
+    // A whole record further on was written after this one was acknowledged.
+    if(!r.valid())for(size_t i=4;i+sizeof(r)<=tail.size();i+=4){
+        Record next;
+        memcpy(&next,&tail[i],sizeof(next));
+        if(!next.valid() || (tail.size()-i-sizeof(next))/sizeof(Point)<next.count)continue;
+        vector<Point> rows(next.count);
+        memcpy(rows.data(),&tail[i+sizeof(next)],rows.size()*sizeof(Point));
+        if(checksum(rows)==next.sum)return false;
+    }
+    return true;
+}
 struct Header {uint64_t magic,epoch,count;};
 constexpr uint64_t version=0x47544e4154495601ULL;
 struct Grid {
@@ -200,6 +231,7 @@ class Native {
             throw runtime_error("SQLite data present: use the offline copy tool");
         auto name=root+"/native";
         fs::create_directory(name);
+        File(root,O_RDONLY).sync(); // Or a power cut could lose native/ and every journal in it.
         return name;
     }
     string dir;
@@ -231,20 +263,28 @@ class Native {
     void replay(File& input){
         off_t len=lseek(input.fd,0,SEEK_END),pos=0;
         require(len>=0);
+        // A batch is synced before the next one starts. Only the last record of the
+        // newest journal can be unacknowledged, so nothing else may be dropped.
+        bool newest=!fs::exists(journal(epoch+1));
         while(len-pos>=off_t(sizeof(Record))){
             Record r;
             input.readAt(&r,sizeof(r),pos);
-            require(r.magic==0x47544c01 && r.count==~r.inverse && r.count>0 && r.count<=1048576);
-            off_t size=sizeof(Point)*r.count;
-            if(len-pos<off_t(sizeof(r))+size)break;
-            vector<Point> batch(r.count);
-            input.readAt(batch.data(),size,pos+sizeof(r));
-            require(native_detail::checksum(batch)==r.sum);
-            for(auto p:batch)active->put(p);
-            logged+=r.count;
-            pos+=sizeof(r)+size;
+            if(r.valid()){
+                off_t size=sizeof(Point)*r.count;
+                if(len-pos<off_t(sizeof(r))+size)break;
+                vector<Point> batch(r.count);
+                input.readAt(batch.data(),size,pos+sizeof(r));
+                if(native_detail::checksum(batch)==r.sum){
+                    for(auto p:batch)active->put(p);
+                    logged+=r.count;
+                    pos+=sizeof(r)+size;
+                    continue;
+                }
+            }
+            require(native_detail::torn(input,pos,len,r));
+            break;
         }
-        if(pos!=len){require(ftruncate(input.fd,pos)==0);input.sync();}
+        if(pos!=len){require(newest);require(ftruncate(input.fd,pos)==0);input.sync();}
     }
     void check(){
         if(failure)rethrow_exception(failure);

@@ -8,7 +8,7 @@ db.checkpoint();                         // flush pending writes
 db.checkpoint(Checkpoint::Consolidate);  // also merge to at most one file
 ```
 
-Each successful native batch already syncs its journal. A flush waits until
+Each successful native batch already syncs its journal ([what that covers](NATIVE.md#native-layout)). A flush waits until
 all earlier writes are in published files and the corresponding journals
 have been retired. It can return while the worker is merging older files.
 The manifest lists all live files in newest-first order. Reads use this

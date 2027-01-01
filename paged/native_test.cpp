@@ -2,6 +2,89 @@
 #include <sys/wait.h>
 #include <atomic>
 using namespace paged;
+// Journals as a power cut can leave them, and journals that were damaged later.
+// The first kind must open with every acknowledged batch. The second must not open.
+static int journals(const string& src,const string& root){
+    using namespace native_detail;
+    int cases=0;
+    fs::create_directory(root);
+    for(auto layout:{Layout::Full,Layout::Tiered,Layout::Bounded}){
+        // Two acknowledged batches, then `rows` more. cut edits the journal and says if it must open.
+        auto attempt=[&](int rows,bool keep,auto cut){
+            string dir=root+"/"+to_string(cases++);
+            fs::create_directory(dir);
+            for(int i=0;i<4;i++)fs::create_hard_link(path(src,i),path(dir,i));
+            vector<Point> last;
+            for(int i=0;i<rows;i++)last.push_back({Side-1,Side-1-i,2000000+i});
+            auto pid=fork();require(pid>=0);
+            if(!pid){
+                Native db(dir,2,layout);
+                db.apply(array{Point{3,3,1000000}});db.apply(array{Point{5,5,1000001}});
+                db.apply(last);
+                _exit(0);
+            }
+            int status;require(waitpid(pid,&status,0)==pid && status==0);
+            string log=dir+"/native/log-1";
+            off_t start=2*(sizeof(Record)+sizeof(Point)),end=start+sizeof(Record)+rows*sizeof(Point);
+            require(off_t(fs::file_size(log))==end);
+            {
+                File f(log,O_RDWR);
+                cut(f,start,end,dir);
+            }
+            auto damaged=fs::file_size(log);
+            auto verify=[&]{
+                Native db(dir,2);
+                Stats stats;
+                for(auto p:{Point{3,3,1000000},Point{5,5,1000001}}){
+                    Top t({p.x,p.y,0},0);db.search(t,stats);
+                    bool found=false;for(int i=0;i<t.n;i++)found|=t.hits[i].second==p.id;
+                    require(found);
+                }
+                Top t({Side-1,Side-1,0},0);db.search(t,stats);
+                for(int i=0;i<t.n;i++)require(t.hits[i].second!=2000000);
+                db.apply(array{Point{7,7,1000002}});
+            };
+            if(keep){
+                verify();
+                require(off_t(fs::file_size(log))==start+off_t(sizeof(Record)+sizeof(Point)));
+                verify(); // The dropped tail stays dropped.
+            }else{
+                bool refused=false;
+                try{Native db(dir,2);}catch(const runtime_error&){refused=true;}
+                require(refused && fs::file_size(log)==damaged);
+            }
+        };
+        auto zero=[](File& f,off_t from,off_t to){
+            vector<char> z(to-from);
+            require(pwrite(f.fd,z.data(),z.size(),from)==ssize_t(z.size()));
+        };
+        auto flip=[](File& f,off_t at){
+            char c;f.readAt(&c,1,at);c^=1;require(pwrite(f.fd,&c,1,at)==1);
+        };
+        // The record lies in sectors 0 to 3, starting at byte 56. Any of them may be missing.
+        for(int lost=1;lost<16;lost++)attempt(150,true,[&](File& f,off_t start,off_t end,const string&){
+            for(int i=0;i<4;i++)if(lost>>i&1)zero(f,max<off_t>(start,i*512),min<off_t>(end,(i+1)*512));
+        });
+        for(int rows:{1,4,150})for(int landed:{0,16}) // Nothing, or only the header.
+            attempt(rows,true,[&](File& f,off_t start,off_t end,const string&){zero(f,start+landed,end);});
+        for(int left:{1,15,16,40})attempt(4,true,[&](File& f,off_t start,off_t,const string&){
+            require(ftruncate(f.fd,start+left)==0);
+        });
+        // Bytes that are wrong, not missing.
+        for(int at:{0,20,1000})attempt(150,false,[&](File& f,off_t start,off_t,const string&){flip(f,start+at);});
+        // Anything wrong before the last record, even a zeroed one.
+        attempt(4,false,[&](File& f,off_t,off_t,const string&){flip(f,20);});
+        attempt(4,false,[&](File& f,off_t,off_t,const string&){zero(f,0,28);});
+        attempt(150,false,[&](File& f,off_t start,off_t,const string&){zero(f,0,start);});
+        // A newer journal means all of this one was acknowledged.
+        for(bool cut:{false,true})attempt(4,false,[&](File& f,off_t start,off_t end,const string& dir){
+            if(cut)require(ftruncate(f.fd,end-1)==0);
+            else zero(f,start,end);
+            File(dir+"/native/log-2",O_CREAT|O_EXCL|O_WRONLY);
+        });
+    }
+    return cases;
+}
 int main(int argc,char** argv){
     require(argc==2);
     bool bounded=getenv("BOUNDED")!=nullptr;
@@ -183,5 +266,6 @@ int main(int argc,char** argv){
     {Native full(legacy,2,Layout::Full);full.apply(rows);full.checkpoint();}
     {Native db(legacy,2);db.apply(rows);db.checkpoint();}
     require(native_detail::Segment(legacy+"/native/segment").h.count==4);
-    printf("%d scan comparisons and 1000 concurrent reads passed\n",checks);
+    int cut=journals(src,root+"/journals");
+    printf("%d scan comparisons, 1000 concurrent reads and %d journal endings passed\n",checks,cut);
 }

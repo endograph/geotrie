@@ -1,0 +1,188 @@
+/// Cut the power before and after every disk operation, recover, and check what the caller was told.
+namespace crash
+
+pub struct Count { pub cuts: u64, pub checks: u64, pub refused: u64, pub lost: u64, pub wrong: u64, pub first: str }
+
+/// The caller's side: nine batches, a freeze every other one. The worker finishes `lag` batches later.
+fn work(fixes: Fixes, lag: u64, mut t: Told) needs { std.sys.Fs } fails { std.sys.IoError, Refused } {
+    let s = Store.open(fixes)?
+    let due: u64 = 99
+    for i in 1..=9 {
+        s.apply(i, mut t)?
+        if i >= due {
+            s.finish()?
+            due = 99
+        }
+        if i % 2 == 0 {
+            s.finish()?
+            s.rotate()
+            due = i + lag
+            if lag == 0 { s.finish()? }
+        }
+    }
+    s.finish()?
+}
+
+fn after(n: u64) -> Vec<u64> {
+    let v: Vec<u64> = Vec.filled(5, 0)
+    for i in 1..=n { put(mut v, batch(i)) }
+    v
+}
+
+fn note(mut c: Count, what: str, at: u64, before: bool, seed: u64, t: Told) {
+    if c.first.is_empty() { c.first = "$what; cut $at, before $before, outcome $seed, acknowledged ${t.acked}, writing ${t.tried}" }
+}
+
+fn judge(fixes: Fixes, t: Told, at: u64, before: bool, seed: u64, mut c: Count) needs { std.sys.Fs } {
+    c.checks += 1
+    try {
+        let s = Store.open(fixes)?
+        let got = s.rows()
+        if got == after(t.acked) || got == after(t.tried) { return }
+        for k in 0..t.acked {
+            if got == after(k) {
+                c.lost += 1
+                note(mut c, "lost acknowledged batches, back to $k", at, before, seed, t)
+                return
+            }
+        }
+        c.wrong += 1
+        note(mut c, "wrong rows", at, before, seed, t)
+    } catch {
+        Refused { why } => {
+            c.refused += 1
+            note(mut c, "refused to open: $why", at, before, seed, t)
+        },
+        std.sys.IoError { path, .. } => {
+            c.refused += 1
+            note(mut c, "refused to open: I/O at $path", at, before, seed, t)
+        },
+    }
+}
+
+fn start(fixes: Fixes, lag: u64, at: u64, before: bool, mut t: Told) needs { std.sys.Fs, std.sim.Disk } fails { std.sys.IoError } {
+    std.sim.Disk.run(std.sim.SimOp.Reset)?
+    std.sys.Fs.make_dir_all("/db")?
+    std.sys.Fs.sync_dir_os(std.path.OsPath.from_str("/"))?
+    std.sys.Fs.write("/db/base", [1])?
+    std.sys.Fs.sync_dir_os(std.path.OsPath.from_str("/db"))?
+    std.sim.Disk.run(std.sim.SimOp.Cut { at, before })?
+    try { work(fixes, lag, mut t)? } catch { std.sys.IoError { .. } => {}, Refused { .. } => {} }
+}
+
+/// The length reached the disk before the bytes did. Records here fit in a sector, so what
+/// landed is the header or nothing. The simulator tears files at any byte, hence the rounding.
+fn grow(t: Told) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !t.pending || !std.sys.Fs.exists(t.log)? { return }
+    let n = std.sys.Fs.read(t.log)?.len()
+    if n >= t.want { return }
+    let fd = std.sys.Fs.open(t.log, .ReadWrite)?
+    defer std.sys.Fs.close_quiet(move fd)
+    std.sys.Fs.truncate(fd, if n < t.want - 32 { t.want - 48 } else { t.want - 32 })?
+    std.sys.Fs.truncate(fd, t.want)?
+    std.sys.Fs.sync(fd, .Stable)?
+}
+
+/// mode 0: crash and recover. 1: crash, crash again while recovering, recover. 2: crash leaving a zero tail.
+fn sweep(fixes: Fixes, mode: u64) -> Count needs { std.sys.Fs, std.sim.Disk } fails { std.sys.IoError } {
+    let c = Count { cuts: 0, checks: 0, refused: 0, lost: 0, wrong: 0, first: "" }
+    for lag in 0..2 {
+        let t = Told.new()
+        start(fixes, lag, 0, true, mut t)?
+        assert t.acked == 9
+        let edges: u64 = 0
+        if std.sim.Disk.run(std.sim.SimOp.CutState)? is std.sim.SimOut.Cut { edges: n, .. } { edges = n }
+        for at in 1..=edges {
+            for before in [true, false] {
+                c.cuts += 1
+                for seed in 0..16 {
+                    let u = Told.new()
+                    start(fixes, lag, at, before, mut u)?
+                    std.sim.Disk.run(std.sim.SimOp.CutCrash { seed })?
+                    if mode == 2 {
+                        if !u.pending { continue }
+                        grow(u)?
+                    }
+                    if mode == 1 {
+                        // Recovery makes a handful of changes. Cut a different one each time.
+                        std.sim.Disk.run(std.sim.SimOp.Cut { at: 1 + seed % 8, before: seed < 8 })?
+                        let _ = try { let _ = Store.open(fixes)?; true } catch { std.sys.IoError { .. } => false, Refused { .. } => false }
+                        std.sim.Disk.run(std.sim.SimOp.CutCrash { seed: seed * 7 + at })?
+                    }
+                    judge(fixes, u, at, before, seed, mut c)
+                }
+            }
+        }
+    }
+    c
+}
+
+fn show(name: str, c: Count) -> str {
+    "$name: ${c.cuts} cuts, ${c.checks} recoveries, ${c.refused} refused, ${c.lost} lost acknowledged, ${c.wrong} wrong. ${c.first}"
+}
+
+// Before the fix: nothing acknowledged is lost, but a torn journal tail locks the store.
+test "before, one crash" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        let c = sweep(Fixes { parent: false, tail: false }, 0)?
+        let _ = dbg(show("before, one crash", c))
+        assert c.lost == 0 && c.wrong == 0
+        assert c.refused > 0
+    }
+}
+test "before, tail grew" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        let c = sweep(Fixes { parent: false, tail: false }, 2)?
+        let _ = dbg(show("before, tail grew", c))
+        assert c.lost == 0 && c.wrong == 0
+        assert c.refused > 0
+    }
+}
+
+// As native.h is now: a torn last record of the newest journal is dropped.
+test "now, one crash" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        let c = sweep(Fixes { parent: true, tail: true }, 0)?
+        let _ = dbg(show("now, one crash", c))
+        assert c.lost == 0 && c.wrong == 0
+        assert c.refused == 0
+    }
+}
+test "now, crash again in recovery" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        let c = sweep(Fixes { parent: true, tail: true }, 1)?
+        let _ = dbg(show("now, crash again in recovery", c))
+        assert c.lost == 0 && c.wrong == 0
+        assert c.refused == 0
+    }
+}
+test "now, tail grew" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        let c = sweep(Fixes { parent: true, tail: true }, 2)?
+        let _ = dbg(show("now, tail grew", c))
+        assert c.lost == 0 && c.wrong == 0
+        assert c.refused == 0
+    }
+}
+
+/// Does the simulated disk ever lose a new directory whose own contents were synced?
+test "probe new directory" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        let gone: u64 = 0
+        let bare: u64 = 0
+        for seed in 0..64 {
+            std.sim.Disk.run(std.sim.SimOp.Reset)?
+            std.sys.Fs.make_dir_all("/db")?
+            std.sys.Fs.sync_dir_os(std.path.OsPath.from_str("/"))?
+            std.sys.Fs.create_dir("/db/bare")?
+            std.sys.Fs.create_dir("/db/native")?
+            create("/db/native/x", std.bytes.Bytes.zeroed(2))?
+            std.sys.Fs.sync_dir_os(std.path.OsPath.from_str("/db/native"))?
+            std.sim.Disk.crash(seed)
+            if !std.sys.Fs.exists("/db/native/x")? { gone += 1 }
+            if !std.sys.Fs.exists("/db/bare")? { bare += 1 }
+        }
+        // It never does, so no sweep here tests Fixes.parent.
+        let _ = dbg("of 64 crashes: synced file in unsynced new directory gone $gone, bare new directory gone $bare")
+    }
+}

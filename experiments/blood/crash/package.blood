@@ -1,0 +1,4 @@
+Package {
+    name: "crash"
+    version: "0.1.0"
+}
