@@ -24,6 +24,11 @@ int main() {
     };
     for(int i=N-1;i>=0;--i) tree.put(live[i]={0,0,i});
     check({0,0,0},0);
+    // Release overflow blocks out of row order and recycle them in a second cell.
+    for(int i=0;i<N;i+=2) {
+        tree.put(live[i]={Side-1,Side-1,i});
+        if(i%128==0) {check({0,0,0},0);check({Side-1,Side-1,0},0);}
+    }
     for(int i=0;i<N;++i) {tree.remove(i);live[i].x=-1;}
     check({0,0,0},Side);
     for(int i=0;i<50000;++i) {
@@ -39,6 +44,18 @@ int main() {
             check({Side/2,Side/2,0},rng()%6);
             check({int(rng()%Side),int(rng()%Side),0},rng()%(2*Side));
             check({Side-1,Side-1,0},0);
+        }
+    }
+    // Cross every power-of-two boundary with a fully populated tree.
+    for(int half=1;half<Side;half*=2) {
+        for(int i=0;i<128;++i)
+            tree.put(live[i]={half-1,half-1,i});
+        for(int i=0;i<128;++i) {
+            tree.put(live[i]={half,half,i});
+            if(i==0 || i==63 || i==64 || i==127) {
+                check({half-1,half-1,0},0);
+                check({half,half,0},0);
+            }
         }
     }
     printf("%d comparisons passed\n",checks);

@@ -1,0 +1,17 @@
+round,traffic,variant,ns_per_move,tree_B
+1,local,original,35.80,70249600
+1,local,compact,25.59,48346752
+2,local,compact,23.80,48346752
+2,local,original,34.29,70249600
+3,local,original,32.89,70249600
+3,local,compact,24.70,48346752
+4,local,compact,24.36,48346752
+4,local,original,33.09,70249600
+1,jump,original,280.91,74107456
+1,jump,compact,237.33,52204608
+2,jump,compact,302.50,52204608
+2,jump,original,315.02,74107456
+3,jump,original,280.21,74107456
+3,jump,compact,254.19,52204608
+4,jump,compact,405.66,52204608
+4,jump,original,384.22,74107456

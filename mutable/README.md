@@ -63,3 +63,39 @@ Each SQLite connection targets 16 MiB or 1 MiB of page cache. R-tree has one wri
 | Static nanoflann | — | 54.2 | 54.2 | — | — | — | — |
 
 The hybrid tree alone used 35.3 B/point versus 24.6 for static nanoflann including point storage. Of the hybrid total, 16 B/point goes to the dense ID lookup on this machine. An 8-byte leaf ID and offset pair could save 15.3 MiB at this scale before any overhead for mapping leaf IDs. Test this before assuming it preserves write speed.
+
+## Compact lookup experiment
+
+The original lookup stores a pointer and a row number per ID. The compact lookup stores a 26-bit block number and a 6-bit row offset. A block directory maps each 64-row group to its leaf and starting row. Zero means absent. At minimum cell size even thousands of coincident points can occupy the same leaf, so it chains additional blocks as needed. Empty blocks go onto a free list. The live directory is limited to 67,108,863 blocks. Its allocated capacity reflects the historical high-water mark and is included in reported bytes. The point data, precision and query traversal stay unchanged.
+
+Build with `-DGT_COMPACT` to opt in. From this directory run
+
+```sh
+sh compact.sh > compact.csv
+clang++ -std=c++20 -O3 updates.cpp -o /tmp/gt2-updates
+/tmp/gt2-updates > updates.csv
+python3 compare.py
+```
+
+Four rounds alternate which layout runs first. Each concurrent trial repeats the two-million-point live workload above with a fresh database. The separate memory-only trial times 500,000 moves of distinct shuffled IDs starting from two million uniform points, either up to 30 m on each axis or to random positions across the square. Build and verification are outside that timer. The memory comparison with static nanoflann uses the initial points in live.csv. Whole-process measurements include the cost of SQLite and concurrent traffic only for the mutable trees.
+
+### Why store the cell mask?
+
+The first compact prototype saved memory but added a directory lookup. In that run, short moves took 3.1% longer and random moves 6.9% longer than the original. See the preliminary [memory-only](blocks-updates.csv) and [live](blocks.csv) results.
+
+A leaf above minimum size never has a second block. Its starting row is always zero. We use that field for the cell side minus one, an odd bit mask. Minimum-size leaves use even starting rows (multiples of 64) and an implicit mask of zero. If all changed coordinate bits fit the mask, overwrite the point directly. Otherwise remove and reinsert it. This skips a full traversal to find out whether a point crossed the leaf boundary.
+
+With the mask, median time per move across four runs fell from 33.69 to 24.53 ns for short moves and from 297.97 to 278.35 ns for random relocations. Allocation after 500,000 random moves rose to 26.10 B/point as leaf vectors grew, compared with 24.39 after the 64,000 live updates. The static nanoflann comparison is specific to the live trial.
+
+### Concurrent results with the mask
+
+Medians over four trials per layout and cache setting. Index allocation fell 31% from 35.34 to 24.39 B/point including the directory. The static reference used 24.61 B/point. The original remains the default control.
+
+| SQLite cache | Layout | Resident MiB | Writes/s | Reads/s | Transaction p50 / p99 µs | Search p50 / p99 µs |
+|---|---|---:|---:|---:|---:|---:|
+| 1 MiB | Original | 84.4 | 39,651 | 2,612,805 | 399 / 20,733 | 0.625 / 2.958 |
+| 1 MiB | Compact | 64.5 | 39,903 | 2,755,825 | 401 / 20,556 | 0.625 / 2.647 |
+| 16 MiB | Original | 99.5 | 39,785 | 2,543,505 | 416 / 20,669 | 0.646 / 3.708 |
+| 16 MiB | Compact | 80.0 | 39,213 | 2,417,996 | 422 / 20,749 | 0.646 / 3.729 |
+
+Throughput changes vary in direction. Four rounds on a shared host cannot establish equivalence. Both layouts passed 7,694 comparisons each under AddressSanitizer and UndefinedBehaviorSanitizer, including moves across power-of-two boundaries and coincident points.
