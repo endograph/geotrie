@@ -64,3 +64,31 @@ At 256,000 moves the tree had evicted 126,346 entries. The largest sampled DB pl
 A separate alternating workload ran 16 neighborhood searches after each 64-move commit. In the second 64,000-move block the cache reduced median search time from 73.08 to 60.38 µs and p99 from 2.80 to 1.80 ms. Combined throughput rose from 11,466 moves and 2,866 queries per second to 14,476 moves and 3,619 queries per second. These rates include wall time for both types of work and checkpointing. They do not establish a sustained rate beyond the tested interval.
 
 Run `sh mixed_test.sh` for 4,936 comparisons with full scans under ASan and UBSan, including eviction, insert, delete, repeated IDs, moves between regions, exact ties, clean reopen and reopening after a committed writer exits without closing. Run `sh mixed.sh` to regenerate [cached](mixed.csv), [control](control.csv) and [alternating](interleaved.csv) measurements. Then run `python3 mixed_check.py` to check ranked result digests against the control and after restart. The large run uses checksums rather than exhaustive scans.
+
+## Automatic cell compaction
+
+The final two optional arguments to `Mixed(dir, slots, pages, cells, trigger, delay)` set the number of destination writes that nominate a cell and the number of subsequent batches without another arrival required to pack it. A zero trigger keeps scheduling off, including when opening an already compacted database. Zero delay selects eager packing. The default remains off.
+
+At most one cell is packed inside each write transaction. Its surviving overrides and pending rows are sorted by ID and written as SQLite blobs of up to 320 points each. The four snapshot files are unchanged. The same transaction moves IDs from the mutable table to a smaller location table, which continues to hide the original snapshot rows. Deletes use a sentinel cell and keep only the ID mask once retired. A later update to a packed ID invalidates its prior (cell, ID) pair and removes its old locator atomically. Readers skip obsolete packed copies even if the destination is packed before the source. The next rewrite of that source discards those copies.
+
+Pressure counters and the queue are in memory. Restart preserves packed pages but resets scheduling history. A quiet interval is measured in batches, so a stopped writer does no cleanup. Scattered updates below threshold and obsolete copies in cells receiving no new arrivals can persist. The merge builds a map for one cell and can stall writers on very dense cells. This prototype has no independent maintenance thread or hard byte budget per merge.
+
+### Measurements
+
+Run `sh compact.sh` then `python3 compact_check.py`. The [counters](compact-counts.csv) distinguish cumulative retirements from IDs still packed. Each configuration starts with the same 92.7M-point snapshot and a fresh SQLite database. One run each on a shared M4. Write rates include inline compaction and the final checkpoint of each block, excluding probe searches. Disk is the final checkpointed changes.db only, excluding the common snapshot. Treat timing differences as directional given variable machine load.
+
+- Mixed uses the earlier 256,000-move trace with a trigger of 1,024. Half the writes repeatedly move 8,192 IDs while the other half move random IDs to scattered cells.
+- Waves sends eight groups of 16,000 distinct IDs to eight separate neighborhoods, with a trigger of 512. Each group settles after 250 commits. The delayed scheduler waits 32 batches. There are no subsequent commits to age the last group. The neighborhood probe always targets the first group.
+
+| Trace | Policy | IDs still packed | DB MiB | Moves/s | Final batch p99 ms | Neighborhood median µs |
+|---|---|---:|---:|---:|---:|---:|
+| mixed | [off](compact-mixed-off.csv) | 0 | 6.64 | 33,411 | 6.93 | 2.46 |
+| mixed | [eager](compact-mixed-eager.csv) | 2,099 | 6.83 | 32,593 | 8.55 | 2.54 |
+| mixed | [quiet](compact-mixed-quiet.csv) | 0 | 6.65 | 28,963 | 9.23 | 6.71 |
+| waves | [off](compact-waves-off.csv) | 0 | 5.78 | 188,403 | 1.85 | 83.79 |
+| waves | [eager](compact-waves-eager.csv) | 76,618 | 4.74 | 149,926 | 4.05 | 68.25 |
+| waves | [quiet](compact-waves-quiet.csv) | 112,000 | 3.72 | 102,253 | 5.00 | 45.42 |
+
+The eager mixed run retired 49,975 rows cumulatively but only 2,099 remained packed. The delayed policy avoided all those merges, yet still paid for trigger checks and the second ID lookup. Neither stabilized write rates. On waves, delayed packing left 16,000 mutable rows and 112,000 packed IDs. It reduced changes.db by 36% and median search time in the settled patch by 46%, with 46% lower write throughput.
+
+All six traces matched the no-compaction ordered result checksums and preserved counts and query results on reopen. `sh mixed_test.sh` runs 4,936 reference comparisons per configuration under ASan and UBSan, plus forced packed moves, deletion, return to an old cell, eviction, delay and committed writer exit checks.

@@ -2,6 +2,9 @@
 #include "engine.h"
 #include <sqlite3.h>
 #include <span>
+#include <cstring>
+#include <map>
+#include <queue>
 #include <unordered_map>
 
 namespace paged {
@@ -10,6 +13,74 @@ class Mixed {
     unique_ptr<Shard> shards[4];
     sqlite3* db=nullptr;
     sqlite3_stmt *put=nullptr,*hidden=nullptr,*cold=nullptr;
+    sqlite3_stmt *readPack=nullptr,*readStale=nullptr;
+    vector<unsigned> pressure;
+    vector<bool> hasPack;
+    queue<int> pending;
+    unsigned threshold,quiet;
+    uint64_t tick=0;
+    unordered_map<int,uint64_t> due;
+    // Packed pages contain overrides only. A row can be retired in a different
+    // transaction from its replacement. Suppress old copies by (cell,id).
+    template<class F> void packedRows(int key,F offer){
+        if(key<0 || !hasPack[key])return;
+        check(sqlite3_bind_int(readPack,1,key));
+        check(sqlite3_bind_int(readStale,1,key));
+        int rc=sqlite3_step(readStale);
+        while(sqlite3_step(readPack)==SQLITE_ROW){
+            auto data=static_cast<const unsigned char*>(sqlite3_column_blob(readPack,0));
+            int bytes=sqlite3_column_bytes(readPack,0);
+            require(bytes>0 && bytes%sizeof(Point)==0);
+            for(int pos=0;pos<bytes;pos+=sizeof(Point)){
+                Point p;
+                memcpy(&p,data+pos,sizeof(p));
+                if(rc==SQLITE_ROW && sqlite3_column_int(readStale,0)==p.id)
+                    rc=sqlite3_step(readStale);
+                else offer(p);
+            }
+        }
+        require(rc==SQLITE_DONE);
+        check(sqlite3_reset(readStale));check(sqlite3_reset(readPack));
+    }
+    void runKey(const char* sql,int key){
+        auto st=prepare(sql);
+        check(sqlite3_bind_int(st,1,key));
+        int rc=sqlite3_step(st);
+        check(sqlite3_finalize(st));require(rc==SQLITE_DONE);
+    }
+    void compact(int key){
+        // Merge only this cell. Indexable shadow IDs remain for the immutable base.
+        map<int,Point> rows;
+        packedRows(key,[&](Point p){rows.emplace(p.id,p);});
+        check(sqlite3_bind_int(cold,1,key));
+        long count=0;
+        while(sqlite3_step(cold)==SQLITE_ROW){
+            int id=sqlite3_column_int(cold,0);
+            if(key>=0)rows[id]={sqlite3_column_int(cold,1),sqlite3_column_int(cold,2),id};
+            ++count;
+        }
+        check(sqlite3_reset(cold));
+        runKey("DELETE FROM pages WHERE cell=?",key);
+        runKey("DELETE FROM stale WHERE cell=?",key);
+        runKey("INSERT INTO loc SELECT id,cell FROM delta WHERE cell=?",key);
+        runKey("DELETE FROM delta WHERE cell=?",key);
+        auto st=prepare("INSERT INTO pages VALUES(?,?,?)");
+        auto it=rows.begin();
+        int page=0;
+        while(it!=rows.end()){
+            Point buf[320];
+            int n=0;
+            while(n<320 && it!=rows.end()){buf[n++]=it->second;++it;}
+            check(sqlite3_bind_int(st,1,key));
+            check(sqlite3_bind_int(st,2,page++));
+            check(sqlite3_bind_blob(st,3,buf,n*sizeof(Point),SQLITE_TRANSIENT));
+            require(sqlite3_step(st)==SQLITE_DONE);
+            check(sqlite3_reset(st));
+        }
+        check(sqlite3_finalize(st));
+        if(key>=0)hasPack[key]=!rows.empty();
+        retired+=count;rewritten+=rows.size();++merges;
+    }
     BasicTree<true,16,0,true> recent;
     vector<int> ids;
     vector<bool> spilled;
@@ -98,6 +169,7 @@ class Mixed {
             }
             if(ids[slot(p.id)]!=p.id)t.add(p);
         };
+        packedRows(key,offer);
         // A false positive in this bitset costs a lookup. Never clear it during a run.
         if(fill || spilled[key]){
             check(sqlite3_bind_int(cold,1,key));
@@ -131,10 +203,11 @@ class Mixed {
         }
     }
 public:
+    long retired=0,rewritten=0,merges=0;
     long evictions=0,viewHits=0;
     int baseCount=0;
-    Mixed(const string& dir,int slots=32768,int pages=64,int cells=64):
-        recent(slots),ids(slots,-1),views(cells),positions(slots){
+    Mixed(const string& dir,int slots=32768,int pages=64,int cells=64,unsigned trigger=0,unsigned delay=0):
+        threshold(trigger),quiet(delay),recent(slots),ids(slots,-1),views(cells),positions(slots){
         require(slots>0);
         for(int i=0;i<4;i++){
             shards[i]=make_unique<Shard>(dir,i,pages);
@@ -147,19 +220,43 @@ public:
              "PRAGMA mmap_size=0;PRAGMA wal_autocheckpoint=512;"
              "CREATE TABLE IF NOT EXISTS delta(id INTEGER PRIMARY KEY,cell INTEGER,x INTEGER,y INTEGER);"
              "CREATE INDEX IF NOT EXISTS bycell ON delta(cell,id,x,y);");
+        int cellsTotal=4*grid*grid;
+        hasPack.assign(cellsTotal,false);
+        if(threshold)pressure.assign(cellsTotal+1,0);
+        auto exists=prepare("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='pages'");
+        require(sqlite3_step(exists)==SQLITE_ROW);
+        bool enabled=threshold || sqlite3_column_int(exists,0);
+        check(sqlite3_finalize(exists));
+        if(enabled){
+            exec("BEGIN IMMEDIATE;"
+                 "CREATE TABLE IF NOT EXISTS pages(cell INTEGER,seq INTEGER,data BLOB,PRIMARY KEY(cell,seq)) WITHOUT ROWID;"
+                 "CREATE TABLE IF NOT EXISTS loc(id INTEGER PRIMARY KEY,cell INTEGER);"
+                 "CREATE TABLE IF NOT EXISTS stale(cell INTEGER,id INTEGER,PRIMARY KEY(cell,id)) WITHOUT ROWID;"
+                 "CREATE TRIGGER IF NOT EXISTS supersede AFTER INSERT ON delta BEGIN "
+                 "INSERT INTO stale SELECT cell,id FROM loc WHERE id=new.id AND cell>=0;"
+                 "DELETE FROM loc WHERE id=new.id; END;COMMIT;");
+            readPack=prepare("SELECT data FROM pages WHERE cell=? ORDER BY seq");
+            readStale=prepare("SELECT id FROM stale WHERE cell=? ORDER BY id");
+            auto st=prepare("SELECT cell FROM pages WHERE seq=0");
+            while(sqlite3_step(st)==SQLITE_ROW)hasPack.at(sqlite3_column_int(st,0))=true;
+            check(sqlite3_finalize(st));
+        }
         put=prepare("INSERT INTO delta VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET cell=excluded.cell,x=excluded.x,y=excluded.y");
         cold=prepare("SELECT id,x,y FROM delta WHERE cell=?");
-        hidden=prepare("SELECT id FROM delta WHERE id BETWEEN ? AND ? ORDER BY id");
-        auto any=prepare("SELECT EXISTS(SELECT 1 FROM delta)");
+        hidden=prepare(enabled?
+            "SELECT id FROM delta WHERE id BETWEEN ?1 AND ?2 UNION ALL SELECT id FROM loc WHERE id BETWEEN ?1 AND ?2 ORDER BY id":
+            "SELECT id FROM delta WHERE id BETWEEN ? AND ? ORDER BY id");
+        auto any=prepare(enabled?"SELECT EXISTS(SELECT 1 FROM delta) OR EXISTS(SELECT 1 FROM loc)":
+                                 "SELECT EXISTS(SELECT 1 FROM delta)");
         require(sqlite3_step(any)==SQLITE_ROW);
         changed=sqlite3_column_int(any,0);
         check(sqlite3_finalize(any));
-        // Reopening requires no replay. Treat all cells as potentially spilled.
-        spilled.assign(4*grid*grid,changed);
+        spilled.assign(cellsTotal,changed);
     }
     Mixed(const Mixed&)=delete;
     ~Mixed(){
         sqlite3_finalize(put);sqlite3_finalize(hidden);sqlite3_finalize(cold);
+        sqlite3_finalize(readPack);sqlite3_finalize(readStale);
         sqlite3_close(db);
     }
     void apply(span<const Point> batch){
@@ -174,6 +271,25 @@ public:
             check(sqlite3_bind_int(put,4,p.y));
             if(sqlite3_step(put)!=SQLITE_DONE)throw runtime_error(sqlite3_errmsg(db));
             check(sqlite3_reset(put));
+        }
+        if(threshold){
+            ++tick;
+            for(auto p:batch){
+                int key=cell(p);
+                auto& writes=pressure[key+1];
+                if(writes<threshold && ++writes==threshold)pending.push(key);
+                if(quiet && writes==threshold)due[key]=tick+quiet;
+            }
+            // Revisit one candidate per commit. Active cells yield to quieter ones.
+            if(!pending.empty()){
+                int key=pending.front();pending.pop();
+                if(quiet && tick<due.at(key))pending.push(key);
+                else {
+                    compact(key);
+                    pressure[key+1]=0;
+                    due.erase(key);
+                }
+            }
         }
         exec("COMMIT");
         for(auto p:batch){invalidate(p);publish(p);}
@@ -190,6 +306,14 @@ public:
             auto f=[&](int i){leaf(shard,c.index,i,t,s);};
             shard.visitCells(c,t,f);
         }
+    }
+    array<long,3> counts(){
+        array<long,3> result{};
+        auto st=prepare(readPack?"SELECT count(*),(SELECT count(*) FROM loc),(SELECT count(*) FROM stale) FROM delta":
+                                 "SELECT count(*),0,0 FROM delta");
+        require(sqlite3_step(st)==SQLITE_ROW);
+        for(int i=0;i<3;i++)result[i]=sqlite3_column_int64(st,i);
+        check(sqlite3_finalize(st));return result;
     }
     void checkpoint(){exec("PRAGMA wal_checkpoint(TRUNCATE)");}
 };

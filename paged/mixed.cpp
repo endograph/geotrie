@@ -28,10 +28,14 @@ int main(int argc,char** argv){
     if(argc!=4 && argc!=5)return 2;
     string dir=argv[1],db=dir+"/changes.db";
     require(!filesystem::exists(db));
-    bool interleave=argc==5;
+    bool interleave=argc==5 && string(argv[4])=="interleave";
+    bool report=argc==5 && !interleave;
+    unsigned trigger=report?stoul(argv[4]):0;
+    unsigned delay=report && getenv("GT_QUIET")?32:0;
+    bool waves=getenv("GT_WAVES");
     int rounds=stoi(argv[2]);
     mt19937 rng(42),q(81073);
-    auto m=make_unique<Mixed>(dir,32768,64,stoi(argv[3]));
+    auto m=make_unique<Mixed>(dir,32768,64,stoi(argv[3]),trigger,delay);
     puts("phase,updates,evictions,rss_B,peak_B,db_B,peak_db_wal_B,writes_s,batch_p50_us,batch_p99_us,global_p50_us,global_p99_us,hot_p50_us,hot_p99_us,global_hash,hot_hash,view_hits");
     uint64_t lastA=0,lastB=0;
     long long disk=0;
@@ -43,7 +47,7 @@ int main(int argc,char** argv){
         if(r==rounds+1){
             m.reset();
             auto start=Clock::now();
-            m=make_unique<Mixed>(dir,32768,64,stoi(argv[3]));
+            m=make_unique<Mixed>(dir,32768,64,stoi(argv[3]),trigger,delay);
             fprintf(stderr,"reopen %.2f us\n",elapsed(start));
         }else if(r){
             for(int b=0;b<1000;b++){
@@ -51,7 +55,12 @@ int main(int argc,char** argv){
                 for(int j=0;j<64;j++){
                     int id=(j%2==0)?int(rng()%m->baseCount):int(rng()%8192);
                     auto axis=[&](){return j%2?Side/4+int(rng()%8192):int(rng()%Side);};
-                    batch[j]={axis(),axis(),id};
+                    if(waves){
+                        // A new population per wave settles in one of four patches.
+                        int wave=(r-1)*4+b/250;
+                        int base=Side/4+wave*16384;
+                        batch[j]={base+int(rng()%8192),base+int(rng()%8192),wave*16000+(b%250)*64+j};
+                    }else batch[j]={axis(),axis(),id};
                 }
                 auto start=Clock::now();
                 m->apply(batch);
@@ -83,6 +92,11 @@ int main(int argc,char** argv){
             r>rounds?"reopen":"live",min(r,rounds)*64000,m->evictions,rss(),peak(),
             (long long)filesystem::file_size(db),disk,writes.size()*64e6/total,pct(writes,50),pct(writes,99),
             pct(global,50),pct(global,99),pct(hot,50),pct(hot,99),(unsigned long long)a,(unsigned long long)b,m->viewHits);
+        if(report){
+            auto c=m->counts();
+            fprintf(stderr,"%u,%s,%d,%ld,%ld,%ld,%ld,%ld,%ld\n",trigger,r>rounds?"reopen":"live",min(r,rounds)*64000,
+                m->merges,m->retired,m->rewritten,c[0],c[1],c[2]);
+        }
         fflush(stdout);
     }
 }
