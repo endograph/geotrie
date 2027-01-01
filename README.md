@@ -1,5 +1,7 @@
 # geotrie2
 
+[Landing page and explainer](https://rt2zz.github.io/geotrie2/) · [Site source](artifacts/geotrie2/index.html)
+
 [Generation 1 results](arena/GENERATION1.md) · All 18 entries passed both 100,000-point trials.
 
 Short codes where people are. Exact nearby search in one file.
@@ -93,3 +95,16 @@ noisy. Use repeated trials before drawing architectural conclusions.
 [External reference trials](arena/refs/README.md) · S2, nanoflann, Lucene, Redis GEO and PostgreSQL diagnostics.
 
 [Generation 2 results](arena/gen2/RESULTS.md) · [Generation 3 point and region experiments](arena/gen3/MISSION.md)
+
+## Publishing the explainer
+
+GitHub Pages serves the root of `gh-pages` in `rt2zz/geotrie2`. The local
+`pages` remote points there. After committing site edits, review the files
+below and publish just that directory on top of the previous deployment.
+
+```sh
+git fetch pages gh-pages
+git ls-tree -r --name-only HEAD:artifacts/geotrie2
+site=$(git commit-tree HEAD:artifacts/geotrie2 -p pages/gh-pages -m "Update GeoTrie2 landing page")
+git push pages "${site}:refs/heads/gh-pages"
+```

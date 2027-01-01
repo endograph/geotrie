@@ -1,54 +1,41 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="How GeoTrie2 finds the ten nearest places on Earth. Explore the spatial index, search algorithm and benchmarks.">
+<meta name="theme-color" content="#030609">
+<meta property="og:image" content="https://rt2zz.github.io/geotrie2/earth.jpg">
 <title>GeoTrie2 — Exact nearby search</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f7f7ef;color:#102c28;font:16px/1.47 system-ui,sans-serif}
-main{max-width:940px;margin:auto;padding:0 32px}header{background:#092d29;color:#f7f7ef;position:relative;overflow:hidden}
-header main{position:relative;padding-block:32px}header svg{position:absolute;right:-42px;top:-75px;width:390px;opacity:.76}
-h1,h2,p{margin:0}h1{font-size:clamp(40px,6vw,62px);line-height:1.1;letter-spacing:-.065em;font-weight:660}
-h1 em{color:#ccfa76;font-style:normal}
-small,h2,summary{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
-small{display:block;color:#b0cebf;margin-top:9px}
-table{position:relative;border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3}
-caption{text-align:left;font-size:15px;margin:30px 0 13px;color:#e1ede4}
-th,td{text-align:right;padding:11px 8px;border-bottom:1px solid #36554e}
-th:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
-thead th{font-size:14px;color:#bcd3c9}tbody th{font-weight:450}
-td b{color:#ccfa76}
-header footer{font-size:13px;color:#bcd3c9;margin-top:13px}header footer b{color:#ccfa76}
-header svg{height:192px;width:308px;top:-52px;right:0}
-section{padding:26px 0;border-bottom:1px solid #c9d2c8}
-h2,summary{color:#306853}
-.lead{font-size:clamp(21px,3vw,29px);line-height:1.29;letter-spacing:-.03em;margin:12px 0 9px;font-weight:600}
-section p{max-width:810px}
-.pipeline{display:grid;grid-template-columns:1fr 1fr;gap:28px;counter-reset:step;margin:18px 0;font-size:15px}
-.pipeline h3{margin:0;padding:0 0 8px;border-bottom:1px solid #c9d2c8;font-size:18px;letter-spacing:-.025em}
-ol{padding:0;margin:12px 0 0;list-style:none}
-@media(max-width:720px){.pipeline{grid-template-columns:1fr;gap:20px}}
-li{counter-increment:step;display:grid;grid-template-columns:32px 1fr;align-items:baseline}
-li+li{margin-top:10px}
-li:before{content:"0" counter(step);font:13px ui-monospace,monospace;color:#39715b}
-details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margin:12px 0}
-@media(max-width:680px){main{padding-inline:20px}header main{padding-block:23px}header svg{right:-115px;width:300px;opacity:.55}table{font-size:clamp(11px,3.1vw,15px)}th,td{padding:10px 4px;letter-spacing:-.025em}thead th{font-size:clamp(10px,2.8vw,14px)}th:first-child{width:26%}caption,header footer{font-size:12px}caption{margin:21px 0 9px}header main{padding-inline:12px}header svg{right:-53px;top:-65px;width:220px}small{font-size:10px}section{padding:22px 0}li{grid-template-columns:28px 1fr}body{font-size:15px}}
-.layouts{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}
-.layouts article{display:flex;gap:14px;align-items:center;font-size:15px}
-.layouts b{display:block;margin-bottom:3px}
-.layouts svg{flex:none;width:82px;height:82px;color:#186653;background:#e2ecdf;border-radius:6px}
-.evidence{font-size:14px;color:#35544c}
-@media(max-width:760px){.layouts{grid-template-columns:1fr;gap:16px}.layouts svg{width:70px;height:70px}}
-.region{display:flex;gap:24px;align-items:center}
-.region svg{flex:none;width:172px;background:#e2ecdf;border-radius:8px}
-@media(max-width:620px){.region{display:block}.region svg{float:right;width:100px;margin:0 0 8px 14px}.region:after{content:"";display:block;clear:both}}
-</style></head>
-<body><header><main>
-<svg viewBox="0 0 400 250" fill="none" aria-hidden="true">
-<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" stroke="#568075" stroke-width=".8"/></pattern><radialGradient id="fade"><stop offset=".3" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient><mask id="mask"><ellipse cx="220" cy="125" rx="210" ry="120" fill="url(#fade)"/></mask></defs>
-<g mask="url(#mask)"><rect width="400" height="250" fill="url(#grid)"/><g stroke="#96bfa5"><path d="M0 86Q109 47 171 107T400 22M0 98Q109 59 171 119T400 34M0 110Q109 71 171 131T400 46M0 122Q109 83 171 143T400 58M0 134Q109 95 171 155T400 70"/></g><path d="M160 96h96v64h-96z" stroke="#ccfa76" fill="#ccfa76" fill-opacity=".13"/><g fill="#ccfa76"><circle cx="178" cy="105" r="3"/><circle cx="203" cy="132" r="3"/><circle cx="243" cy="113" r="3"/><circle cx="219" cy="152" r="3"/><circle cx="257" cy="139" r="3"/><circle cx="151" cy="118" r="3"/></g></g></svg>
-<h1>GeoTrie<em>2</em></h1><small>Spatial search &nbsp; / &nbsp; Points, lines &amp; polygons</small>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<div class="banner">an earthy scenario set in the <a href="https://blood-lang.org/">blood multiverse ↗</a></div>
+<main>
+<header>
+<div class="intro">
+<div class="label">Exact spatial search</div>
+<h1>GeoTrie<em>2</em></h1>
+<p>Which ten places are closest to you?</p>
+<p>GeoTrie2 finds them without measuring the distance to every point on Earth.</p>
+<nav><a href="#method">How it works ↓</a><a href="#results">Benchmarks ↓</a></nav>
+</div>
+<div class="planet" aria-hidden="true">
+<img src="earth.jpg" width="1080" height="1080" alt="">
+<svg viewBox="0 0 500 500" fill="none" stroke="currentColor">
+<circle cx="250" cy="250" r="228" stroke-opacity=".38"/>
+<circle cx="250" cy="250" r="236" stroke-dasharray="1 9.3"/>
+<path d="M250 4v36m0 420v36M4 250h36m420 0h36"/>
+<circle cx="478" cy="250" r="3" fill="currentColor"/>
+</svg>
+</div>
+</header>
+<section id="results">
+<h2>Point benchmark · Generation 1</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Benchmark comparison">
 <table>
-<caption>Point benchmark · Nearest 10 of 100,000 synthetic points · µs</caption>
+<caption>Nearest 10 of 100,000 synthetic points · Times in µs</caption>
 <thead><tr><th scope="col">Query</th><th scope="col">GeoTrie2</th><th scope="col">nanoflann</th><th scope="col">Google S2</th><th scope="col">PostGIS</th></tr></thead>
 <tbody>
 <tr><th scope="row">Nearest · median</th><td><b>2.79</b></td><td>4.17</td><td>14.67</td><td>2,555.08</td></tr>
@@ -57,15 +44,16 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <tr><th scope="row">Rare term · median</th><td>4.83</td><td><b>3.62</b></td><td>4.75</td><td>54.67</td></tr>
 <tr><th scope="row">Bytes per point</th><td><b>22.5</b></td><td>78.7</td><td>82.9</td><td>165.5</td></tr>
 </tbody></table>
-<footer><b>GeoTrie2’s index was 28.6% the size of nanoflann’s (71.4% fewer bytes).</b><br>Green marks the lowest number in each row. All four returned the same ordered results.</footer>
-</main></header>
-<main><section><h2>The breakthrough</h2>
+</div><footer><b>GeoTrie2’s index was 28.6% the size of nanoflann’s (71.4% fewer bytes).</b><br>Amber marks the lowest number in each row. All four returned the same ordered results.</footer>
+<a class="notes" href="#limits">Test conditions and limits ↓</a>
+</section>
+<section id="method"><h2>How it works</h2>
 <p class="lead">Read less data to find the same ten places.</p>
 <p>Once you’ve found ten places within a mile, you can skip any neighborhood that lies entirely beyond that mile. Both GeoTrie2 prototypes use this shortcut, called <b>branch and bound</b>.</p>
 <div class="layouts">
 <article>
 <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
-<path d="M22 4v72M40 4v72M58 4v72M4 22h72M4 40h72M4 58h72" stroke="#bfd3c3"/>
+<path d="M22 4v72M40 4v72M58 4v72M4 22h72M4 40h72M4 58h72" stroke="#32404d"/>
 <path d="M13 67H31V49H13V31V13H31V31H49V13H67V31V49H49V67H67" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
 <circle cx="13" cy="67" r="4" fill="currentColor"/><circle cx="67" cy="67" r="4" fill="currentColor"/>
 </svg>
@@ -73,7 +61,7 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 </article>
 <article>
 <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
-<g stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="68" height="68" rx="3"/><path d="M43 6v68M6 46h37M43 30h31M26 6v40"/><rect x="43" y="30" width="31" height="44" fill="#c1eb80"/></g>
+<g stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="68" height="68" rx="3"/><path d="M43 6v68M6 46h37M43 30h31M26 6v40"/><rect x="43" y="30" width="31" height="44" fill="#6a441b"/></g>
 <g fill="currentColor"><circle cx="13" cy="17" r="2.3"/><circle cx="19" cy="35" r="2.3"/><circle cx="34" cy="28" r="2.3"/><circle cx="35" cy="39" r="2.3"/><circle cx="18" cy="55" r="2.3"/><circle cx="31" cy="64" r="2.3"/><circle cx="53" cy="14" r="2.3"/><circle cx="65" cy="21" r="2.3"/><circle cx="50" cy="48" r="2.3"/><circle cx="63" cy="58" r="2.3"/></g>
 </svg>
 <p><b>Bounding-box tree</b>Nested boxes group nearby points. Searching the closest boxes first helps rule out more distant ones. The table above uses this design.</p>
@@ -83,11 +71,11 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 </section>
 <section class="region">
 <svg viewBox="0 0 172 128" role="img" aria-label="A rectangular search area crosses a river, a road and part of a building footprint.">
-<path d="M-5 21L27 32 48 59 84 68 107 99 131 103 176 88" stroke="#68a6bf" fill="none" stroke-width="10" stroke-linejoin="round"/>
-<path d="M-4 115L61 85 86 49 159 -4M74 66L175 26" stroke="#fff" stroke-width="9" fill="none"/>
-<path d="M-4 115L61 85 86 49 159 -4M74 66L175 26" stroke="#43685e" stroke-width="2" fill="none"/>
-<g fill="#91b5a4" stroke="#366052" stroke-width="1.5"><path d="M88 71L139 51 149 76 124 86 120 76 94 86Z"/><path d="M11 56H34V78H11Z"/><path d="M57 9H78V31H57Z"/></g>
-<rect x="46" y="39" width="67" height="54" fill="#ccfa76" fill-opacity=".34" stroke="#0c513d" stroke-width="2" stroke-dasharray="5 3"/>
+<path d="M-5 21L27 32 48 59 84 68 107 99 131 103 176 88" stroke="#325779" fill="none" stroke-width="10" stroke-linejoin="round"/>
+<path d="M-4 115L61 85 86 49 159 -4M74 66L175 26" stroke="#243140" stroke-width="9" fill="none"/>
+<path d="M-4 115L61 85 86 49 159 -4M74 66L175 26" stroke="#8ca1b2" stroke-width="2" fill="none"/>
+<g fill="#293847" stroke="#8295a7" stroke-width="1.5"><path d="M88 71L139 51 149 76 124 86 120 76 94 86Z"/><path d="M11 56H34V78H11Z"/><path d="M57 9H78V31H57Z"/></g>
+<rect x="46" y="39" width="67" height="54" fill="#f5b456" fill-opacity=".34" stroke="#ffbf66" stroke-width="2" stroke-dasharray="5 3"/>
 </svg>
 <div><h2>Beyond points</h2>
 <p class="lead">What crosses this patch of map?</p>
@@ -118,7 +106,7 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 </div>
 <p class="evidence"><b>What made the biggest difference?</b> In a separate million-point city test, shortlisting, integer sorting and simpler tree traversal cut median search time from 1,458 to 583 ns. Turning off explicit SIMD raised it to 709 ns.</p>
 </section>
-<details><summary>Benchmarks &amp; limits</summary>
+<details id="limits"><summary>Benchmarks &amp; limits</summary>
 <p><b>Tree optimizations.</b> The million-point test timed the nearest ten inside the process on an Apple M4. It took the best of 8 or 16 attempts per query, then the median across queries. These timings exclude communication overhead and aren’t directly comparable with the table.</p>
 <p><b>Geometry tests.</b> In a separate test on a flat coordinate grid, all three geometry prototypes matched an exhaustive check for 104 search windows over 100,000 synthetic objects. They also support 3D boxes and time-stamped paths. Polygon tests cover simple shapes without holes. The table measures point searches only.</p>
 <p><b>Resolution vs search radius.</b> Generation 3’s internal grid has roughly 2.1 mm spacing near the center of each projected cube face. Spacing varies across a face. The Generation 1 prototype in the table uses a separate printable address with a finest tier of 3 m. It searches the original coordinates, so that tier doesn’t limit search precision.</p>
@@ -127,4 +115,5 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <p><b>Footprint.</b> GeoTrie2 counts its memory-mapped file on disk. PostGIS counts its table and indexes on disk. For nanoflann and Google S2 we counted the global and two term-specific indexes in RAM, including points. The percentage uses unrounded byte totals. It compares index sizes, not total RAM use.</p>
 <p><b>Curve vs tree.</b> In two earlier Apple M4 trials, Curve Opus took 7.71 and 7.83 µs at the median, versus 7.54 and 7.46 µs for Hardware Opus. Each timed ten passes over 32 origins, including local process communication. The prototypes differed in more than layout, so these results don’t isolate the contribution of any one optimization.</p>
 <p><b>Later prototype.</b> In a separate 1M-point urban test, Generation 4 precomputed candidate lists per cell. Its median latency was 167 ns vs 1,833 ns for nanoflann. Only one of 27 trials cleared 10× at both median and p99.</p>
-</details></main></body></html>
+</details><footer class="end"><a href="#top">GeoTrie2 ↑</a><a href="https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_atmos_2048.jpg">Earth texture · three.js ↗</a></footer>
+</main></body></html>
