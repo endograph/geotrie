@@ -31,8 +31,8 @@ change or fork them.
 
 ## Next, in order
 
-1. **Labels**, in core, tested here on tissue-like data: many clustered points, a few
-   common labels, a long tail of rare ones, and labels that cluster by region.
+1. **Labels at 2D.** They work, but on tissue-like data three of six kinds miss 2× at
+   p50 and four miss it at p99 ([results](../core/results/labels-1m.csv)).
 2. **2D**, the one dimension missing its target. Then 100K at three seeds.
 3. **Weighted axes**, with weights that can change per query. Test against a scan
    using the same weights.

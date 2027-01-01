@@ -40,7 +40,9 @@ change or fork them.
    10M tails, so try its tree as the fallback too.
 2. **Roads.** The synthetic parallel strips are the weakest shape. Add one real
    street network before tuning further for them.
-3. **Labels at p99.** Rare and local labels gained least over a tree per label.
+3. **Labels at p99.** The core tree filters by label number. Rare and long-tail labels
+   gain least there, 1.6–1.7× at p99. Add token lookup and cell lists for common
+   labels, as Generation 4 did.
 4. **Ellipsoid.** Measure how often the nearest ten change under WGS84 before
    deciding whether to support it.
 

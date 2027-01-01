@@ -30,4 +30,27 @@ template <int D> struct Space {
         return p;
     }
 };
+// Labeled points, three labels each. Both number them alike: 0 to 2 are common,
+// 3 to 258 are local to one tile or longitude band, the next 4096 are rare, and the
+// last 32768 are a long tail, about 15 rows each at 1M.
+constexpr unsigned localLabels = 3, rareLabels = 259, tailLabels = rareLabels + 4096, labelCount = tailLabels + 32768;
+inline unsigned uncommon(std::mt19937_64& r) { return r() % 2 ? rareLabels + unsigned(r() % 4096) : tailLabels + unsigned(r() % 32768); }
+// A tissue slide: 40 dense tumor nests in a background. Label 0 is tumor, found only
+// in nests. Label 1 is stroma. Label 2 is immune cells, thin but everywhere.
+struct Tissue {
+    static constexpr int dims = 2; std::mt19937_64& r; std::uniform_real_distribution<double> u{0, 1}; std::normal_distribution<double> g; std::array<double, 2> nest[40];
+    Tissue(std::mt19937_64& rng) : r(rng) { for (auto& c : nest) c = {u(r), u(r)}; }
+    static unsigned local(const std::array<double, 2>& p) { auto k = [](double v) { return unsigned(std::min(15., std::max(0., v * 16))); }; return localLabels + k(p[0]) * 16 + k(p[1]); }
+    std::array<double, 2> operator()(unsigned label[3]) {
+        std::array<double, 2> p{u(r), u(r)}; bool in = r() % 10 < 4; if (in) { auto& c = nest[r() % 40]; p = {c[0] + .02 * g(r), c[1] + .02 * g(r)}; }
+        unsigned t = unsigned(r() % 10); label[0] = in ? (t < 8 ? 0 : t == 8 ? 1 : 2) : (t < 8 ? 1 : 2); label[1] = local(p); label[2] = uncommon(r); return p;
+    }
+};
+// Places in cities on the unit sphere, as in arena/gen4/driver.cpp. Label 0 is on
+// three quarters of them, 1 on the rest, 2 unused.
+struct City {
+    static constexpr int dims = 3; std::mt19937_64& r; City(std::mt19937_64& rng) : r(rng) {}
+    static unsigned local(const std::array<double, 3>& p) { return localLabels + unsigned(std::min(255., std::max(0., (std::atan2(p[1], p[0]) + M_PI) * 256 / (2 * M_PI)))); }
+    std::array<double, 3> operator()(unsigned label[3]) { auto p = earth(r, 1); label[0] = r() % 4 ? 0 : 1; label[1] = local(p); label[2] = uncommon(r); return p; }
+};
 } // namespace shapes
