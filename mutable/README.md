@@ -39,3 +39,27 @@ python3 report.py /tmp/batch.csv /tmp/single.csv
 ```
 
 Arguments are initial point count, changes per transaction and transaction count. Raw CSV files retain both query strategies and per-operation timings.
+
+## Concurrent memory trial
+
+Run `sh live.sh > live.csv` for two million points or `sh live.sh 100000 100 > smoke.csv` for the short check. Each row comes from a fresh process on the same M4. We stream uniform points from seed 42, then issue 1,000 transactions of 64 uniformly random relocations. Two continuously running threads search for the nearest ten inside 100 m, 500 m or 2 km. The plain control only writes. Static nanoflann only builds a 2D tree with leaf size 16 over the same initial integer points and IDs. It exposes coordinates as doubles without storing an extra copy. Zeroes in inapplicable columns mean unmeasured.
+
+Each SQLite connection targets 16 MiB or 1 MiB of page cache. R-tree has one writer and two reader connections using distance-ordered traversal. The hybrid only needs a writer connection. Readers take a shared lock on the RAM tree. The writer commits the database, then takes the exclusive lock and publishes all 64 changes before acknowledging the transaction. Readers can see the prior batch until publication. This requires exclusive ownership of the database. A failure between commit and publication requires reopening.
+
+- Resident bytes are whole-process RSS just after readers join with connections still open. Peak RSS includes initial loading through the end of traffic. Both exclude subsequent verification. The cache setting is per connection, not a process cap. OS file cache is uncontrolled. SQLite page-cache counters and tree allocations are components, not additional to RSS.
+- Tree bytes include storage for the point coordinates and IDs. For nanoflann we use its reported index memory plus point array capacity. For the hybrid we sum tree and slot capacities. These estimates exclude allocator overhead. Earlier global text benchmarks stored different coordinates and additional term indexes.
+- Read and write rates cover the same wall-clock write window including automatic checkpoints, excluding the final manual checkpoint. Readers run flat out, so request counts differ. Query percentiles use reservoir samples of up to 65,536 per reader. Final validation checks 16 top-ten queries against scans of the committed rows. It does not verify every intermediate snapshot. This is a single run per configuration, with one writer, two readers and no crash injection.
+
+### Two million points
+
+| Engine | Cache target | Resident MiB | Peak MiB | Writes/s | Queries/s | Transaction p50 µs | Search p50 µs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Hybrid | 16 MiB | 100.0 | 112.6 | 39,200 | 2,458,666 | 436 | 0.667 |
+| R-tree | 16 MiB | 56.4 | 88.0 | 5,879 | 99,899 | 3,770 | 17.292 |
+| Plain | 16 MiB | 19.7 | 35.7 | 33,273 | — | 427 | — |
+| Hybrid | 1 MiB | 84.4 | 112.6 | 35,987 | 2,395,044 | 432 | 0.667 |
+| R-tree | 1 MiB | 10.0 | 87.9 | 5,203 | 69,381 | 6,052 | 20.792 |
+| Plain | 1 MiB | 4.2 | 35.7 | 38,147 | — | 374 | — |
+| Static nanoflann | — | 54.2 | 54.2 | — | — | — | — |
+
+The hybrid tree alone used 35.3 B/point versus 24.6 for static nanoflann including point storage. Of the hybrid total, 16 B/point goes to the dense ID lookup on this machine. An 8-byte leaf ID and offset pair could save 15.3 MiB at this scale before any overhead for mapping leaf IDs. Test this before assuming it preserves write speed.
