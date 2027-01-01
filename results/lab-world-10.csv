@@ -1,0 +1,14 @@
+# section,set,...   directory: name, ns each, ns when each waits for the last, extra bytes per place | cover: radius, levels finer, ranges, rows wanted, rows read per wanted | filter: columns, rows/ns, bytes
+# world-10 10000000 rows, load 2.8
+directory,world-10,std::lower_bound,146.5,292.1,0.000
+directory,world-10,branchless binary,111.7,277.4,0.000
+directory,world-10,Eytzinger copy,79.9,58.0,12.000
+directory,world-10,radix n/16 slots,58.2,194.3,0.210
+directory,world-10,radix n slots,44.5,161.2,3.355
+directory,world-10,learned lines,67.0,155.6,0.098
+directory,world-10,every 128th key,72.5,177.5,0.062
+filter,world-10,64-bit key scalar,2.31,8.0,
+filter,world-10,64-bit key NEON,3.24,8.0,
+filter,world-10,2 x 32-bit NEON,8.16,8.0,
+filter,world-10,2 x 16-bit NEON,16.48,4.0,
+filter,world-10,2 x 8-bit NEON,43.93,2.0,

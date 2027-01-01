@@ -1,0 +1,116 @@
+# world-10, 10000000 places, load at start 4.1
+# world-10 dense grid setting 0.5
+# world-10 hash grid setting 14
+# world-10 flat keys setting 2
+index,world-10,1,GeoTrie,10000000,14.18,705.9
+index,world-10,1,GeoTrie frozen,10000000,6.18,756.6
+index,world-10,1,dense grid,10000000,20.00,858.9
+index,world-10,1,hash grid,10000000,19.13,1130.4
+index,world-10,1,flat keys,10000000,12.00,776.4
+index,world-10,1,flat keys 4 cells untested,10000000,12.00,710.2
+index,world-10,1,packed R-tree,10000000,13.07,1090.0
+index,world-10,1,full scan,10000000,8.00,39.1
+find,world-10,1,GeoTrie,place,50,300,83,167,99.0,1.3,134.495,1.121,4.0
+find,world-10,1,GeoTrie frozen,place,50,300,125,208,93.9,1.3,134.495,1.121,4.0
+find,world-10,1,dense grid,place,50,300,83,2417,223.8,1.3,1183.322,1.074,4.0
+find,world-10,1,hash grid,place,50,300,42,667,71.4,1.3,186.317,1.074,4.0
+find,world-10,1,flat keys,place,50,300,291,500,264.7,1.3,2.220,1.074,4.0
+find,world-10,1,flat keys 4 cells untested,place,50,300,208,375,176.5,1.3,6.139,6.139,4.0
+find,world-10,1,packed R-tree,place,50,300,125,250,134.6,1.3,19.366,1.074,4.0
+find,world-10,1,full scan,place,50,89,1124584,1132708,1127093.6,1.3,7542372.881,1.042,4.0
+find,world-10,1,GeoTrie,place,200,300,125,292,121.8,8.3,28.556,1.267,4.0
+find,world-10,1,GeoTrie frozen,place,200,300,125,292,119.7,8.3,28.556,1.267,4.0
+find,world-10,1,dense grid,place,200,300,125,4250,349.2,8.3,252.726,1.233,4.0
+find,world-10,1,hash grid,place,200,300,83,1625,136.1,8.3,44.288,1.233,4.0
+find,world-10,1,flat keys,place,200,300,375,875,377.6,8.3,3.516,1.233,4.0
+find,world-10,1,flat keys 4 cells untested,place,200,300,250,708,224.3,8.3,11.915,11.915,4.0
+find,world-10,1,packed R-tree,place,200,300,166,375,156.5,8.3,5.802,1.233,4.0
+find,world-10,1,full scan,place,200,88,1124167,1143583,1127062.5,7.6,1313432.836,1.252,4.0
+find,world-10,1,GeoTrie,place,500,300,125,667,146.2,50.5,8.060,1.283,4.0
+find,world-10,1,GeoTrie frozen,place,500,300,166,750,144.2,50.5,8.060,1.283,4.0
+find,world-10,1,dense grid,place,500,300,292,11916,847.6,50.5,70.719,1.269,4.0
+find,world-10,1,hash grid,place,500,300,208,2416,252.6,50.5,13.102,1.269,4.0
+find,world-10,1,flat keys,place,500,300,541,1625,523.3,50.5,2.748,1.269,4.0
+find,world-10,1,flat keys 4 cells untested,place,500,300,333,1333,293.6,50.5,8.991,8.991,4.0
+find,world-10,1,packed R-tree,place,500,300,209,958,220.1,50.5,2.630,1.269,4.0
+find,world-10,1,full scan,place,500,89,1124875,1145334,1127740.2,52.3,191192.266,1.282,4.0
+find,world-10,1,GeoTrie,place,2000,300,791,4625,515.4,733.8,2.257,1.275,4.0
+find,world-10,1,GeoTrie frozen,place,2000,300,750,4667,508.3,733.8,2.257,1.275,4.0
+find,world-10,1,dense grid,place,2000,300,958,22333,2067.2,733.8,7.636,1.271,4.0
+find,world-10,1,hash grid,place,2000,300,1292,40167,1464.4,733.8,3.111,1.271,4.0
+find,world-10,1,flat keys,place,2000,300,1834,14625,1696.0,733.8,2.530,1.271,4.0
+find,world-10,1,flat keys 4 cells untested,place,2000,300,1541,6750,931.5,733.8,8.518,8.518,4.0
+find,world-10,1,packed R-tree,place,2000,300,958,6208,713.5,733.8,1.548,1.271,4.0
+find,world-10,1,full scan,place,2000,88,1127625,1280541,1166150.6,700.7,14272.276,1.272,4.0
+find,world-10,1,GeoTrie,place,10000,300,1625,30459,3486.8,12964.5,1.419,1.245,4.0
+find,world-10,1,GeoTrie frozen,place,10000,300,1666,29416,3536.9,12964.5,1.419,1.245,4.0
+find,world-10,1,dense grid,place,10000,300,2208,70250,6677.5,12964.5,1.973,1.245,4.0
+find,world-10,1,hash grid,place,10000,300,8500,756542,21156.8,12964.5,1.510,1.245,4.0
+find,world-10,1,flat keys,place,10000,300,4375,187583,17584.4,12964.5,3.309,1.245,4.0
+find,world-10,1,flat keys 4 cells untested,place,10000,300,2792,54084,8601.2,12964.5,9.349,9.349,4.0
+find,world-10,1,packed R-tree,place,10000,300,2250,40042,4584.7,12964.5,1.299,1.245,4.0
+find,world-10,1,full scan,place,10000,73,1173208,3468375,1368339.0,13644.5,742.937,1.243,4.0
+find,world-10,1,GeoTrie,anywhere,500,300,83,125,82.9,0.0,7988.333,1.333,3.9
+find,world-10,1,GeoTrie frozen,anywhere,500,300,83,125,76.1,0.0,7988.333,1.333,3.9
+find,world-10,1,dense grid,anywhere,500,300,0,42,6.8,0.0,49.000,1.000,3.9
+find,world-10,1,hash grid,anywhere,500,300,0,42,28.8,0.0,8.833,1.000,3.9
+find,world-10,1,flat keys,anywhere,500,300,291,459,250.0,0.0,2.000,1.000,3.9
+find,world-10,1,flat keys 4 cells untested,anywhere,500,300,125,250,113.6,0.0,4.833,4.833,3.9
+find,world-10,1,packed R-tree,anywhere,500,300,83,125,71.4,0.0,920.000,1.000,3.9
+find,world-10,1,full scan,anywhere,500,86,1124833,1151250,1125510.2,0.0,860000000.000,0.000,3.9
+find,world-10,1,GeoTrie,anywhere,5000,300,83,208,89.0,3.5,52.882,1.277,3.9
+find,world-10,1,GeoTrie frozen,anywhere,5000,300,83,209,91.8,3.5,52.882,1.277,3.9
+find,world-10,1,dense grid,anywhere,5000,300,0,83,17.2,3.5,4.787,1.255,3.9
+find,world-10,1,hash grid,anywhere,5000,300,291,2250,366.1,3.5,1.816,1.255,3.9
+find,world-10,1,flat keys,anywhere,5000,300,250,500,237.4,3.5,2.585,1.255,3.9
+find,world-10,1,flat keys 4 cells untested,anywhere,5000,300,208,458,184.7,3.5,15.802,15.802,3.9
+find,world-10,1,packed R-tree,anywhere,5000,300,83,208,94.3,3.5,7.848,1.255,3.9
+find,world-10,1,full scan,anywhere,5000,89,1123500,1143459,1127817.9,10.4,958019.376,1.248,3.9
+find,world-10,1,GeoTrie,parallel,100,100,15666,32709,10411.7,305.1,77.655,1.300,3.9
+find,world-10,1,GeoTrie frozen,parallel,100,100,15458,31250,10022.9,305.1,77.655,1.300,3.9
+find,world-10,1,dense grid,parallel,100,100,2334,51083,6057.1,305.1,62.999,1.000,3.9
+find,world-10,1,hash grid,parallel,100,100,204667,439333,190683.8,305.1,25.283,1.000,3.9
+find,world-10,1,flat keys,parallel,100,100,1383459,1564958,1272137.9,305.1,11104.070,1.000,3.9
+find,world-10,1,flat keys 4 cells untested,parallel,100,100,894041,955666,879872.9,305.1,32777.213,32777.213,3.9
+find,world-10,1,packed R-tree,parallel,100,100,17541,40083,9934.6,305.1,28.835,1.000,3.9
+find,world-10,1,full scan,parallel,100,89,1126834,1162083,1133160.6,330.2,30284.470,1.000,3.9
+find,world-10,1,GeoTrie,meridian,100,100,18333,39334,12547.5,227.4,119.819,1.491,3.9
+find,world-10,1,GeoTrie frozen,meridian,100,100,18250,37583,12478.3,227.4,119.819,1.491,3.9
+find,world-10,1,dense grid,meridian,100,100,27541,109333,28573.3,227.4,67.769,1.000,3.9
+find,world-10,1,hash grid,meridian,100,100,125083,254250,103711.7,227.4,24.997,1.000,3.9
+find,world-10,1,flat keys,meridian,100,100,829750,1357125,978159.2,227.4,11471.908,1.000,3.9
+find,world-10,1,flat keys 4 cells untested,meridian,100,100,880167,932500,880696.7,227.4,43971.506,43971.506,3.9
+find,world-10,1,packed R-tree,meridian,100,100,15791,37208,8219.6,227.4,35.331,1.000,3.9
+find,world-10,1,full scan,meridian,100,89,1125458,1158708,1136662.0,244.3,40934.597,1.000,3.9
+find,world-10,1,GeoTrie,place,100000,300,2417,71167,8350.6,113276.7,1.016,1.010,3.6
+find,world-10,1,GeoTrie frozen,place,100000,300,2291,68084,8401.5,113276.7,1.016,1.010,3.6
+find,world-10,1,dense grid,place,100000,300,3250,66791,9011.4,113276.7,1.014,1.010,3.6
+find,world-10,1,hash grid,place,100000,300,141709,11834458,279490.3,113276.7,1.012,1.010,3.6
+find,world-10,1,flat keys,place,100000,300,7000,488000,49646.4,113276.7,1.135,1.010,3.6
+find,world-10,1,flat keys 4 cells untested,place,100000,300,4334,881708,16991.4,113276.7,1.943,1.943,3.6
+find,world-10,1,packed R-tree,place,100000,300,2541,67250,8065.6,113276.7,1.012,1.010,3.6
+find,world-10,1,full scan,place,100000,48,1315458,5037166,2091883.7,152381.8,65.625,1.004,3.6
+find,world-10,1,GeoTrie,polar,100000,300,708,13958,1798.9,7987.8,1.260,1.119,3.6
+find,world-10,1,GeoTrie frozen,polar,100000,300,500,11917,1681.9,7987.8,1.260,1.119,3.6
+find,world-10,1,dense grid,polar,100000,300,958,7833,1217.5,7987.8,1.125,1.119,3.6
+find,world-10,1,hash grid,polar,100000,300,1462875,15049458,3400673.3,7987.8,1.122,1.119,3.6
+find,world-10,1,flat keys,polar,100000,300,4625,495750,81929.4,7987.8,26.639,1.119,3.6
+find,world-10,1,flat keys 4 cells untested,polar,100000,300,5792,928459,179808.9,7987.8,249.049,249.049,3.6
+find,world-10,1,packed R-tree,polar,100000,300,583,24167,1997.9,7987.8,1.173,1.119,3.6
+find,world-10,1,full scan,polar,100000,68,1197291,2851459,1421354.8,7691.7,1453.058,1.091,3.6
+find,world-10,1,GeoTrie,place,1e+06,40,17250,85958,19665.6,192934.5,1.082,1.063,3.7
+find,world-10,1,GeoTrie frozen,place,1e+06,40,15959,84292,19635.4,192934.5,1.082,1.063,3.7
+find,world-10,1,dense grid,place,1e+06,40,37667,99875,27430.2,192934.5,1.065,1.063,3.7
+find,world-10,1,hash grid,place,1e+06,40,8966209,21866000,9560381.2,192934.5,1.063,1.063,3.7
+find,world-10,1,flat keys,place,1e+06,40,76000,492333,132697.9,192934.5,1.778,1.063,3.7
+find,world-10,1,flat keys 4 cells untested,place,1e+06,40,35084,899958,101921.9,192934.5,6.837,6.837,3.7
+find,world-10,1,packed R-tree,place,1e+06,40,18541,79875,19255.2,192934.5,1.069,1.063,3.7
+find,world-10,1,full scan,place,1e+06,38,2400541,4881000,2704900.2,201170.4,49.709,1.060,3.7
+find,world-10,1,GeoTrie,polar,1e+06,40,12042,30542,10024.0,84227.4,1.305,1.243,3.9
+find,world-10,1,GeoTrie frozen,polar,1e+06,40,11583,29167,9886.5,84227.4,1.305,1.243,3.9
+find,world-10,1,dense grid,polar,1e+06,40,11708,31625,9008.4,84227.4,1.247,1.243,3.9
+find,world-10,1,hash grid,polar,1e+06,40,11400209,11683375,11396487.5,84227.4,1.244,1.243,3.9
+find,world-10,1,flat keys,polar,1e+06,40,483000,494292,422041.7,84227.4,13.325,1.243,3.9
+find,world-10,1,flat keys 4 cells untested,polar,1e+06,40,851292,911167,867433.3,84227.4,118.726,118.726,3.9
+find,world-10,1,packed R-tree,polar,1e+06,40,13292,37417,10663.5,84227.4,1.263,1.243,3.9
+find,world-10,1,full scan,polar,1e+06,40,2744625,3234875,2443310.4,84227.4,118.726,1.243,3.9

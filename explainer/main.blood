@@ -1,0 +1,577 @@
+/// GeoTrie, explained. One map, one line of memory, and a real search walked step by step.
+/// Places, blocks and steps come from data.blood, which trace.cpp records from the real engine.
+namespace bloodshot.geotrie
+
+priv const BG: ui.Color = ui.Color.srgb(14u8, 16u8, 20u8, 1.0)
+priv const PAPER: ui.Color = ui.Color.srgb(244u8, 240u8, 228u8, 1.0)
+priv const GREY: ui.Color = ui.Color.srgb(158u8, 163u8, 172u8, 1.0)
+priv const DULL: ui.Color = ui.Color.srgb(74u8, 79u8, 88u8, 1.0)
+priv const WARM: ui.Color = ui.Color.srgb(255u8, 151u8, 76u8, 1.0)
+priv const TEAL: ui.Color = ui.Color.srgb(72u8, 209u8, 190u8, 1.0)
+priv const BLUE: ui.Color = ui.Color.srgb(104u8, 146u8, 255u8, 1.0)
+priv const PINK: ui.Color = ui.Color.srgb(232u8, 120u8, 214u8, 1.0)
+
+// The map, the strip of memory under it, and the column of words beside it.
+priv const MX: f32 = 40.0
+priv const MY: f32 = 92.0
+priv const MW: f32 = 590.0
+priv const MH: f32 = 363.0
+priv const SX: f32 = 40.0
+priv const SY: f32 = 486.0
+priv const SW: f32 = 880.0
+priv const SH: f32 = 20.0
+priv const PNX: f32 = 660.0
+
+// When each part starts, in seconds.
+priv const CUTS: f32 = 6.0
+priv const SORT: f32 = 16.0
+priv const BLOCKS: f32 = 24.5
+priv const INSIDE: f32 = 31.5
+priv const SEARCH: f32 = 40.0
+priv const CHANGE: f32 = 61.0
+priv const SCORE: f32 = 68.5
+priv const FINISH: f32 = 76.0
+
+priv const CUT_N: u64 = 8
+priv const CUT_GAP: f32 = 0.85
+priv const CUT_AT: f32 = 6.9
+priv const STEP_AT: f32 = 42.2
+// The first steps go slowly enough to read, then the walk speeds up.
+priv const SLOW_N: u64 = 9
+priv const SLOW_GAP: f32 = 0.95
+priv const STEP_GAP: f32 = 0.42
+priv const STAR: u64 = 655
+priv const ZOOM: u64 = 24
+
+priv fn ease(t: f32, at: f32, dur: f32) -> f32 {
+    let u = ui.clamp01((t - at) / dur)
+    1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u)
+}
+priv fn fade(t: f32, at: f32, dur: f32) -> f32 { ui.clamp01((t - at) / dur) }
+/// Visible from `a` to `b`, with soft ends.
+priv fn during(t: f32, a: f32, b: f32) -> f32 { fade(t, a, 0.35) * (1.0 - fade(t, b - 0.35, 0.35)) }
+priv fn dim(c: ui.Color, k: f32) -> ui.Color { bloodshot.with_alpha(c, k) }
+priv fn lerp(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }
+priv fn mx(f: f32) -> f32 { MX + f * MW }
+priv fn my(f: f32) -> f32 { MY + f * MH }
+/// Where a place falls along the sorted line, as a colour.
+priv fn rank(f: f32) -> ui.Color {
+    if f < 0.5 { bloodshot.mix_color(TEAL, BLUE, f * 2.0) } else { bloodshot.mix_color(BLUE, PINK, f * 2.0 - 1.0) }
+}
+priv fn places() -> f32 { PX.len.to_f32() }
+
+priv fn box_at(mut v: ui.View<bloodshot.PreviewMsg>, key: str, r: ui.Rect, radius: f32, ink: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, r, bloodshot.PanelSpec { radius, fill: ink })
+}
+priv fn frame_at(mut v: ui.View<bloodshot.PreviewMsg>, key: str, r: ui.Rect, width: f32, ink: ui.Color, fill: ui.Color) {
+    let _ = bloodshot.draw_panel(mut v, key, r, bloodshot.PanelSpec { fill, border: ink, border_w: width })
+}
+priv fn dot(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, r: f32, ink: ui.Color) {
+    box_at(mut v, key, ui.Rect.new(x - r, y - r, 2.0 * r, 2.0 * r), r, ink)
+}
+priv fn words(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32, size: f32, face: u8, ink: ui.Color, k: f32) {
+    if k > 0.02 { bloodshot.draw_text(mut v, mut stage, key, text, bloodshot.TextSpec { x, y, size_pt: size, face, ink: dim(ink, k) }) }
+}
+priv fn heading(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, a: str, b: str, k: f32) {
+    words(mut v, mut stage, "${key}_h", a, MX, 20.0, 28.0, ui.FACE_SEMIBOLD, PAPER, k)
+    words(mut v, mut stage, "${key}_s", b, MX, 57.0, 16.0, ui.FACE_REGULAR, GREY, k)
+}
+
+/// The half of the map that holds the star after `n` cuts: x, y, width, height as fractions.
+priv fn cell(n: u64) -> [f32; 4] {
+    let b: [f32; 4] = [0.0, 0.0, 1.0, 1.0]
+    for i in 0..n {
+        if i % 2 == 0 {
+            b[3] = b[3] * 0.5
+            if PY[STAR] >= b[1] + b[3] { b[1] = b[1] + b[3] }
+        } else {
+            b[2] = b[2] * 0.5
+            if PX[STAR] >= b[0] + b[2] { b[0] = b[0] + b[2] }
+        }
+    }
+    b
+}
+/// The bit cut `i` adds: 1 for north or east.
+priv fn bit(i: u64) -> bool {
+    let b = cell(i)
+    if i % 2 == 0 { PY[STAR] < b[1] + b[3] * 0.5 } else { PX[STAR] >= b[0] + b[2] * 0.5 }
+}
+priv fn inside(b: [f32; 4], x: f32, y: f32) -> bool { x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3] }
+priv fn step_time(i: u64) -> f32 {
+    if i < SLOW_N { STEP_AT + SLOW_GAP * i.to_f32() } else { STEP_AT + SLOW_GAP * SLOW_N.to_f32() + STEP_GAP * (i - SLOW_N).to_f32() }
+}
+/// The step at which the search reached block `l`, if it has by time `t`.
+priv fn reached(l: u64, t: f32) -> Option<u64> {
+    for i in 0..STEP_LEAF.len {
+        if STEP_LEAF[i].to_u64() == l && t >= step_time(i) { return .Some(i) }
+    }
+    .None
+}
+priv fn strip_x(l: u64) -> f32 { SX + SW * FIRST[l].to_f32() / places() }
+priv fn strip_w(l: u64) -> f32 { SW * COUNT[l].to_f32() / places() }
+priv fn leaf_rect(l: u64) -> ui.Rect { ui.Rect.new(mx(LX[l]), my(LY[l]), LW[l] * MW, LH[l] * MH) }
+priv fn pt(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x, y) }
+
+@derive(Copy)
+pub struct Film { pub n: f32 }
+
+impl bloodshot.Painter for Film {
+    fn draw(r: Film, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        let root_st = v.style(ui.Style { bg: .Some(BG) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            map(mut v, t)
+            strip(mut v, t)
+            opening(mut v, mut stage, t)
+            cuts(mut v, mut stage, t)
+            sorting(mut v, mut stage, t)
+            blocks(mut v, mut stage, t)
+            within_block(mut v, mut stage, t)
+            search(mut v, mut stage, t)
+            change(mut v, mut stage, t)
+            score(mut v, mut stage, t)
+        }
+    }
+}
+
+/// How bright the map is overall: it leaves once the search is done.
+priv fn map_light(t: f32) -> f32 { 1.0 - fade(t, CHANGE - 0.3, 0.4) }
+/// How far along the sorted line the curve has been drawn.
+priv fn drawn(t: f32) -> f32 { ui.clamp01((t - SORT - 1.0) / 5.5) }
+
+priv fn map(mut v: ui.View<bloodshot.PreviewMsg>, t: f32) {
+    let light = map_light(t)
+    if light < 0.01 { return }
+    frame_at(mut v, "map", ui.Rect.new(MX, MY, MW, MH), 1.0, dim(DULL, 0.55 * light), dim(DULL, 0.10 * light))
+    let n = places()
+    // Block outlines arrive with the chop and stay as a faint grid.
+    let lines = fade(t, BLOCKS + 0.4, 0.8) * light
+    if lines > 0.01 {
+        for l in 0..LX.len {
+            let base = rank((FIRST[l].to_f32() + COUNT[l].to_f32() * 0.5) / n)
+            let quiet = lerp(0.75, 0.26, fade(t, INSIDE, 0.6))
+            let ink = dim(base, quiet * lines)
+            let fill = ui.Color.clear()
+            match reached(l, if t >= SEARCH { t } else { 0.0 }) {
+                .Some(i) => {
+                    let kind = STEP_KIND[i] % 10u32
+                    if kind == 2u32 { fill = dim(WARM, 0.34 * light) } else if kind == 1u32 { fill = dim(WARM, 0.13 * light) } else { fill = dim(GREY, 0.17 * light) }
+                    ink = if kind == 0u32 { dim(GREY, 0.6 * light) } else { dim(WARM, 0.9 * light) }
+                }
+                .None => {}
+            }
+            frame_at(mut v, "leaf$l", leaf_rect(l), 1.0, ink, fill)
+        }
+    }
+    let show = drawn(t)
+    let cutting = t >= CUTS && t < SORT + 0.6
+    for i in 0..PX.len {
+        let order = ((i * 7919) % PX.len).to_f32() / n
+        let k = fade(t, 0.3 + order * 1.6, 0.4)
+        let f = i.to_f32() / n
+        let glow: f32 = 0.62
+        let ink = PAPER
+        let size: f32 = 1.55
+        if cutting {
+            // Each cut puts out the half without the star.
+            for c in 0..CUT_N {
+                if !inside(cell(c + 1), PX[i], PY[i]) {
+                    glow = lerp(0.62, 0.16, fade(t, CUT_AT + CUT_GAP * c.to_f32() + 0.3, 0.25) * (1.0 - fade(t, SORT, 0.5)))
+                    break
+                }
+            }
+        }
+        if t > SORT && show > f { ink = rank(f); glow = 0.95 }
+        if t > BLOCKS { glow = 0.8 }
+        if t > SEARCH {
+            let quiet = fade(t, SEARCH, 0.5)
+            ink = bloodshot.mix_color(rank(f), GREY, quiet)
+            glow = lerp(0.8, 0.5, quiet)
+            if KEEP[i] == 1u8 {
+                let got = false
+                for s in 0..STEP_LEAF.len {
+                    let l = STEP_LEAF[s].to_u64()
+                    if i >= FIRST[l].to_u64() && i < FIRST[l].to_u64() + COUNT[l].to_u64() && t >= step_time(s) + 0.12 { got = true }
+                }
+                if got { ink = WARM; glow = 1.0; size = 2.3 }
+            }
+        }
+        dot(mut v, "p$i", mx(PX[i]), my(PY[i]), size, dim(ink, glow * k * light))
+    }
+}
+
+/// The sorted places, laid out in memory order.
+priv fn strip(mut v: ui.View<bloodshot.PreviewMsg>, t: f32) {
+    let light = fade(t, SORT + 0.5, 0.4) * map_light(t)
+    if light < 0.01 { return }
+    let n = places()
+    let gap = 1.6 * ease(t, BLOCKS + 0.3, 0.7)
+    let show = drawn(t)
+    box_at(mut v, "rail", ui.Rect.new(SX, SY + SH + 4.0, SW, 1.0), 0.0, dim(DULL, light))
+    for l in 0..LX.len {
+        let f0 = FIRST[l].to_f32() / n
+        let part = ui.clamp01((show - f0) * n / COUNT[l].to_f32())
+        let w = std.num.max<f32>(strip_w(l) - gap, 0.7) * part
+        if w > 0.1 {
+            let k: f32 = if t > SEARCH { lerp(0.9, 0.3, fade(t, SEARCH, 0.5)) } else { 0.9 }
+            let ink = dim(rank(f0), k * light)
+            match reached(l, if t >= SEARCH { t } else { 0.0 }) {
+                .Some(i) => { let kind = STEP_KIND[i] % 10u32; ink = if kind == 0u32 { dim(GREY, 0.75 * light) } else { dim(WARM, light * if kind == 2u32 { 1.0 } else { 0.62 }) } }
+                .None => {}
+            }
+            box_at(mut v, "s$l", ui.Rect.new(strip_x(l), SY, w, SH), 0.0, ink)
+        }
+    }
+}
+
+priv fn opening(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = during(t, 0.2, CUTS)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "a", "Find everything near here, fast", "Real places in central Tokyo, from Harajuku to Akasaka", k)
+    let c = fade(t, 2.4, 0.3) * k
+    if c > 0.01 {
+        let sk = bloodshot.Sketch.new()
+        let grow = lerp(1.25, 1.0, ease(t, 2.4, 0.5))
+        sk.arc(bloodshot.ArcSpec { center: pt(mx(QX), my(QY)), radius: RY * MH * grow }, ui.canvas.StrokeStyle { width: 2.0, ink: dim(WARM, c) })
+        v.canvas("open_ring", ui.Size { w: 960.0, h: 540.0 }, { mut g, _ => let _ = bloodshot.paint_sketch(sk, mut g) })
+        dot(mut v, "here", mx(QX), my(QY), 4.0, dim(WARM, c))
+    }
+    words(mut v, mut stage, "a1", "You could check", PNX, 150.0, 22.0, ui.FACE_MEDIUM, PAPER, fade(t, 3.0, 0.4) * k)
+    words(mut v, mut stage, "a2", "every place.", PNX, 178.0, 22.0, ui.FACE_MEDIUM, PAPER, fade(t, 3.0, 0.4) * k)
+    words(mut v, mut stage, "a3", "Better: put nearby places", PNX, 230.0, 18.0, ui.FACE_REGULAR, WARM, fade(t, 4.0, 0.4) * k)
+    words(mut v, mut stage, "a4", "side by side in memory.", PNX, 254.0, 18.0, ui.FACE_REGULAR, WARM, fade(t, 4.0, 0.4) * k)
+}
+
+priv fn cuts(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = during(t, CUTS, SORT)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "b", "Cut the map in half, again and again", "Each cut adds one bit: 1 for north or east, 0 for south or west", k)
+    let now: u64 = 0
+    for i in 0..CUT_N { if t >= CUT_AT + CUT_GAP * i.to_f32() { now = i + 1 } }
+    if now > 0 {
+        let at = CUT_AT + CUT_GAP * (now - 1).to_f32()
+        let a = cell(now - 1)
+        let b = cell(now)
+        let u = ease(t, at + 0.25, 0.3)
+        let box = ui.Rect.new(mx(lerp(a[0], b[0], u)), my(lerp(a[1], b[1], u)), lerp(a[2], b[2], u) * MW, lerp(a[3], b[3], u) * MH)
+        frame_at(mut v, "cell", box, 2.0, dim(TEAL, k), ui.Color.clear())
+        let sweep = ease(t, at, 0.25)
+        let gone = k * (1.0 - fade(t, at + 0.3, 0.25))
+        if gone > 0.01 {
+            let line = if (now - 1) % 2 == 0 { ui.Rect.new(mx(a[0]), my(a[1] + a[3] * 0.5) - 1.0, a[2] * MW * sweep, 2.0) } else { ui.Rect.new(mx(a[0] + a[2] * 0.5) - 1.0, my(a[1]), 2.0, a[3] * MH * sweep) }
+            box_at(mut v, "knife", line, 0.0, dim(PAPER, gone * fade(t, at, 0.1)))
+        }
+    }
+    dot(mut v, "star", mx(PX[STAR]), my(PY[STAR]), 4.0, dim(TEAL, k))
+    for i in 0..now {
+        let a = fade(t, CUT_AT + CUT_GAP * i.to_f32() + 0.25, 0.2) * k
+        let y = 92.0 + 27.0 * i.to_f32()
+        let one = bit(i)
+        let name = if i % 2 == 0 { if one { "north" } else { "south" } } else { if one { "east" } else { "west" } }
+        words(mut v, mut stage, "bn$i", name, PNX, y, 17.0, ui.FACE_REGULAR, GREY, a)
+        words(mut v, mut stage, "bb$i", if one { "1" } else { "0" }, PNX + 74.0, y - 1.0, 19.0, ui.FACE_TABULAR_MONO, TEAL, a)
+    }
+    let done = fade(t, CUT_AT + CUT_GAP * CUT_N.to_f32() + 0.1, 0.35) * k
+    words(mut v, mut stage, "b1", "All the bits together", PNX, 348.0, 17.0, ui.FACE_MEDIUM, PAPER, done)
+    words(mut v, mut stage, "b2", "are the place's key.", PNX, 369.0, 17.0, ui.FACE_MEDIUM, PAPER, done)
+    words(mut v, mut stage, "b3", "64 bits pin it to a centimetre.", PNX, 396.0, 15.0, ui.FACE_REGULAR, GREY, done)
+}
+
+priv fn sorting(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = during(t, SORT, BLOCKS)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "c", "Sort by key, and the map becomes a line", "The curve visits every place in key order", k)
+    let show = drawn(t)
+    let upto = (show * places()).to_u64()
+    // A canvas paints at most 256 strokes, so the curve is drawn in parts.
+    for part in 0..7 {
+        let sk = bloodshot.Sketch.new()
+        let from: u64 = part * 240
+        for i in from..from + 240 {
+            if i + 1 < PX.len && i < upto {
+                sk.line(pt(mx(PX[i]), my(PY[i])), pt(mx(PX[i+1]), my(PY[i+1])), ui.canvas.StrokeStyle { width: 1.0, ink: dim(rank(i.to_f32() / places()), 0.62 * k) })
+            }
+        }
+        v.canvas("curve$part", ui.Size { w: 960.0, h: 540.0 }, { mut g, _ => let _ = bloodshot.paint_sketch(sk, mut g) })
+    }
+    if show > 0.0 && show < 1.0 && upto < PX.len {
+        box_at(mut v, "pen2", ui.Rect.new(SX + SW * show - 1.5, SY - 5.0, 3.0, SH + 10.0), 0.0, dim(PAPER, k * ui.clamp01(show * 40.0) * ui.clamp01((1.0 - show) * 40.0)))
+    }
+    words(mut v, mut stage, "c1", "Same colour,", PNX, 150.0, 22.0, ui.FACE_MEDIUM, PAPER, fade(t, SORT + 2.0, 0.4) * k)
+    words(mut v, mut stage, "c2", "same part of memory.", PNX, 178.0, 22.0, ui.FACE_MEDIUM, PAPER, fade(t, SORT + 2.0, 0.4) * k)
+    words(mut v, mut stage, "c3", "Places close on the map", PNX, 230.0, 17.0, ui.FACE_REGULAR, GREY, fade(t, SORT + 3.6, 0.4) * k)
+    words(mut v, mut stage, "c4", "mostly stay close below.", PNX, 252.0, 17.0, ui.FACE_REGULAR, GREY, fade(t, SORT + 3.6, 0.4) * k)
+}
+
+priv fn blocks(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = during(t, BLOCKS, INSIDE)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "d", "Chop the line into blocks", "Each block of memory is one cell of the map", k)
+    let shown: [u64; 3] = [14, 53, 54]
+    for i in 0..3 {
+        let a = BLOCKS + 2.4 + 1.3 * i.to_f32()
+        let on = during(t, a, a + 1.35) * k
+        if on > 0.01 {
+            let l = shown[i]
+            let m = leaf_rect(l)
+            frame_at(mut v, "spot$i", m, 3.0, dim(PAPER, on), ui.Color.clear())
+            let s = ui.Rect.new(strip_x(l) - 2.0, SY - 3.0, strip_w(l) + 2.0, SH + 6.0)
+            frame_at(mut v, "slot$i", s, 2.0, dim(PAPER, on), ui.Color.clear())
+            let sk = bloodshot.Sketch.new()
+            sk.line(pt(m.x + m.w * 0.5, m.y + m.h), pt(s.x + s.w * 0.5, s.y), ui.canvas.StrokeStyle { width: 1.5, ink: dim(PAPER, 0.8 * on) })
+            words(mut v, mut stage, "dn$i", "${COUNT[l]} places in this one", PNX, 336.0, 17.0, ui.FACE_MEDIUM, PAPER, on)
+            v.canvas("link$i", ui.Size { w: 960.0, h: 540.0 }, { mut g, _ => let _ = bloodshot.paint_sketch(sk, mut g) })
+        }
+    }
+    words(mut v, mut stage, "d1", "Crowded areas get", PNX, 150.0, 22.0, ui.FACE_MEDIUM, PAPER, fade(t, BLOCKS + 1.4, 0.4) * k)
+    words(mut v, mut stage, "d2", "small cells.", PNX, 178.0, 22.0, ui.FACE_MEDIUM, PAPER, fade(t, BLOCKS + 1.4, 0.4) * k)
+    words(mut v, mut stage, "d3", "No block holds more", PNX, 230.0, 17.0, ui.FACE_REGULAR, GREY, fade(t, BLOCKS + 2.6, 0.4) * k)
+    words(mut v, mut stage, "d4", "than 256 places.", PNX, 252.0, 17.0, ui.FACE_REGULAR, GREY, fade(t, BLOCKS + 2.6, 0.4) * k)
+    words(mut v, mut stage, "d5", "Shrunk for the screen:", PNX, 284.0, 13.0, ui.FACE_REGULAR, GREY, fade(t, BLOCKS + 2.6, 0.4) * k)
+    words(mut v, mut stage, "d6", "a third of the places, 32 to a block.", PNX, 301.0, 13.0, ui.FACE_REGULAR, GREY, fade(t, BLOCKS + 2.6, 0.4) * k)
+}
+
+priv fn within_block(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = during(t, INSIDE, SEARCH)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "e", "Inside a block, two bytes are enough", "The block knows its cell, so each place only says where in the cell it is", k)
+    frame_at(mut v, "from", leaf_rect(ZOOM), 2.5, dim(PAPER, k), ui.Color.clear())
+    let side: f32 = 232.0
+    let u = ease(t, INSIDE + 0.5, 0.9)
+    let home = leaf_rect(ZOOM)
+    let big = ui.Rect.new(lerp(home.x, PNX, u), lerp(home.y, MY, u), lerp(home.w, side, u), lerp(home.h, side, u))
+    if t > INSIDE + 0.5 {
+        let born = fade(t, INSIDE + 0.5, 0.25) * k
+        frame_at(mut v, "big", big, 1.5, dim(PAPER, 0.8 * born), dim(DULL, 0.30 * born))
+        for i in 1..8 {
+            let g = big.w * i.to_f32() / 8.0
+            let h = big.h * i.to_f32() / 8.0
+            box_at(mut v, "gx$i", ui.Rect.new(big.x + g, big.y + 1.0, 1.0, big.h - 2.0), 0.0, dim(DULL, 0.6 * k * u))
+            box_at(mut v, "gy$i", ui.Rect.new(big.x + 1.0, big.y + h, big.w - 2.0, 1.0), 0.0, dim(DULL, 0.6 * k * u))
+        }
+        let first = FIRST[ZOOM].to_u64()
+        let count = COUNT[ZOOM].to_u64()
+        let pick = first + 23
+        let fx = (PX[pick] - LX[ZOOM]) / LW[ZOOM]
+        let fy = (PY[pick] - LY[ZOOM]) / LH[ZOOM]
+        let cross = fade(t, INSIDE + 1.8, 0.4) * k
+        box_at(mut v, "cx", ui.Rect.new(big.x + fx * big.w - 0.75, big.y + fy * big.h, 1.5, (1.0 - fy) * big.h), 0.0, dim(WARM, cross))
+        box_at(mut v, "cy", ui.Rect.new(big.x, big.y + fy * big.h - 0.75, fx * big.w, 1.5), 0.0, dim(WARM, cross))
+        for i in 0..count {
+            let p = first + i
+            let x = big.x + (PX[p] - LX[ZOOM]) / LW[ZOOM] * big.w
+            let y = big.y + (PY[p] - LY[ZOOM]) / LH[ZOOM] * big.h
+            let hot = p == pick && cross > 0.5
+            dot(mut v, "z$i", x, y, if hot { 5.0 } else { lerp(1.6, 3.2, u) }, dim(if hot { WARM } else { rank(p.to_f32() / places()) }, born))
+        }
+        let north = ((1.0 - fy) * 256.0).to_u64()
+        let east = (fx * 256.0).to_u64()
+        words(mut v, mut stage, "e1", "$north of 256 up", PNX, 336.0, 17.0, ui.FACE_MEDIUM, WARM, cross)
+        words(mut v, mut stage, "e2", "$east of 256 across", PNX, 358.0, 17.0, ui.FACE_MEDIUM, WARM, cross)
+        // The same places as they sit in memory, sixteen to a vector.
+        let rows = fade(t, INSIDE + 3.6, 0.4) * k
+        if rows > 0.01 {
+            let beat = ((t - INSIDE - 4.2) / 0.6).floor()
+            for i in 0..count {
+                let line = i / 16
+                let lit = beat >= 0.0 && (beat.to_u64() % 2) == line
+                box_at(mut v, "m$i", ui.Rect.new(PNX + (i % 16).to_f32() * 14.6, 390.0 + line.to_f32() * 16.0, 12.6, 12.0), 2.0, dim(if lit { WARM } else { rank((first + i).to_f32() / places()) }, rows * if lit { 1.0 } else { 0.6 }))
+            }
+            words(mut v, mut stage, "e3", "One instruction checks 16 places.", PNX, 430.0, 15.0, ui.FACE_MEDIUM, PAPER, rows)
+        }
+    }
+}
+
+priv fn search(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = during(t, SEARCH, CHANGE)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "f", "Now search: everything within 500 m", "Take the box around the circle and walk the blocks in memory order", k)
+    let area = fade(t, SEARCH + 0.3, 0.4) * k
+    let sk = bloodshot.Sketch.new()
+    sk.arc(bloodshot.ArcSpec { center: pt(mx(QX), my(QY)), radius: RY * MH }, ui.canvas.StrokeStyle { width: 1.5, ink: dim(PAPER, 0.75 * area) })
+    frame_at(mut v, "query", ui.Rect.new(mx(QX - RX), my(QY - RY), 2.0 * RX * MW, 2.0 * RY * MH), 2.0, dim(PAPER, area), ui.Color.clear())
+
+    let now: u64 = 0
+    for i in 0..STEP_LEAF.len { if t >= step_time(i) { now = i + 1 } }
+    let read: u32 = 0u32
+    let got: u32 = 0u32
+    let hops: u32 = 0u32
+    for i in 0..now {
+        let l = STEP_LEAF[i].to_u64()
+        if STEP_KIND[i] >= 10u32 { hops += 1u32 }
+        if STEP_KIND[i] % 10u32 > 0u32 {
+            read += COUNT[l]
+            for p in FIRST[l].to_u64()..FIRST[l].to_u64() + COUNT[l].to_u64() { got += KEEP[p].to_u32() }
+        }
+    }
+    for i in 0..now {
+        let l = STEP_LEAF[i].to_u64()
+        let here = fade(t, step_time(i), 0.08) * (1.0 - fade(t, step_time(i + 1), 0.12)) * k
+        if here > 0.01 { box_at(mut v, "cursor$i", ui.Rect.new(strip_x(l) + strip_w(l) * 0.5 - 2.0, SY - 11.0, 4.0, 8.0), 2.0, dim(PAPER, here)) }
+    }
+    if now > 0 {
+        let i = now - 1
+        let l = STEP_LEAF[i].to_u64()
+        let kind = STEP_KIND[i]
+        let m = leaf_rect(l)
+        let working = k * (1.0 - fade(t, step_time(STEP_LEAF.len) + 0.2, 0.4))
+        if working > 0.01 {
+            frame_at(mut v, "walker", ui.Rect.new(m.x - 1.0, m.y - 1.0, m.w + 2.0, m.h + 2.0), 3.0, dim(PAPER, working), ui.Color.clear())
+        }
+        // A jump is an arc over the skipped memory and a leap across the map.
+        if kind >= 10u32 && i > 0 && working > 0.99 {
+            let from = STEP_LEAF[i-1].to_u64()
+            let a = leaf_rect(from)
+            let u = ease(t, step_time(i), 0.3)
+            let x0 = strip_x(from) + strip_w(from) * 0.5
+            let x1 = strip_x(l) + strip_w(l) * 0.5
+            sk.bezier(pt(x0, SY - 6.0), pt((x0 + x1) * 0.5, SY - 34.0), pt(x1, SY - 6.0), ui.canvas.StrokeStyle { width: 2.0, ink: dim(TEAL, working), s1: u })
+            sk.line(pt(a.x + a.w * 0.5, a.y + a.h * 0.5), pt(m.x + m.w * 0.5, m.y + m.h * 0.5), ui.canvas.StrokeStyle { width: 2.0, ink: dim(TEAL, working), s1: u })
+        }
+        let act = if i == 0 { "Look up the first block" } else if kind >= 10u32 { "Far outside: jump" } else if kind == 0u32 { "Outside: step past" } else if kind == 1u32 { "On the edge: check 16s" } else { "All inside: copy it" }
+        let tone = if kind >= 10u32 { TEAL } else if kind == 0u32 { GREY } else { WARM }
+        words(mut v, mut stage, "f0", act, PNX, 100.0, 22.0, ui.FACE_SEMIBOLD, tone, working * fade(t, STEP_AT, 0.25))
+        words(mut v, mut stage, "f0e", "Done", PNX, 100.0, 22.0, ui.FACE_SEMIBOLD, PAPER, k - working)
+    }
+    v.canvas("walk", ui.Size { w: 960.0, h: 540.0 }, { mut g, _ => let _ = bloodshot.paint_sketch(sk, mut g) })
+    let total = PX.len
+    let names: [str; 4] = ["Blocks looked at", "Lookups", "Places read", "Places returned"]
+    let nums: [str; 4] = ["$now", "$hops", "$read", "$got"]
+    let of: [str; 4] = ["of ${LX.len}", "", "of $total", ""]
+    for i in 0..4 {
+        let y = 158.0 + 56.0 * i.to_f32()
+        words(mut v, mut stage, "fn$i", names[i], PNX, y, 14.0, ui.FACE_REGULAR, GREY, area)
+        words(mut v, mut stage, "fv$i", nums[i], PNX, y + 16.0, 24.0, ui.FACE_TABULAR_MONO, if i == 3 { WARM } else { PAPER }, area)
+        words(mut v, mut stage, "fo$i", of[i], PNX + 62.0, y + 24.0, 14.0, ui.FACE_REGULAR, GREY, area)
+    }
+    let end = fade(t, step_time(STEP_LEAF.len) + 0.3, 0.4) * k
+    words(mut v, mut stage, "f7", "Jumps on miss 3 here, 17 for real.", PNX, 398.0, 13.0, ui.FACE_REGULAR, GREY, fade(t, SEARCH + 2.0, 0.4) * (k - end))
+    words(mut v, mut stage, "f8", "Nothing inside is missed.", PNX, 398.0, 17.0, ui.FACE_MEDIUM, PAPER, end)
+    words(mut v, mut stage, "f9", "Some just outside come along.", PNX, 421.0, 15.0, ui.FACE_REGULAR, GREY, end)
+}
+
+priv fn change(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = during(t, CHANGE, SCORE)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "g", "Changing a block is cheap", "Order inside a block means nothing, so nothing has to shift", k)
+    let add = CHANGE + 1.0
+    let cut = CHANGE + 3.4
+    let slot: f32 = 50.0
+    let x0: f32 = 80.0
+    let top: [f32; 2] = [190.0, 340.0]
+    for row in 0..2 {
+        for i in 0..16 {
+            frame_at(mut v, "o$row$i", ui.Rect.new(x0 + slot * i.to_f32(), top[row], slot - 6.0, slot - 6.0), 1.0, dim(DULL, k), dim(DULL, 0.2 * k))
+        }
+    }
+    words(mut v, mut stage, "g1", "Add: put it at the end", x0, top[0] - 36.0, 20.0, ui.FACE_MEDIUM, PAPER, fade(t, add - 0.5, 0.3) * k)
+    words(mut v, mut stage, "g2", "Remove: the last one fills the hole", x0, top[1] - 36.0, 20.0, ui.FACE_MEDIUM, PAPER, fade(t, cut - 0.5, 0.3) * k)
+    let c = (slot - 6.0) * 0.5
+    for i in 0..11 {
+        dot(mut v, "ga$i", x0 + slot * i.to_f32() + c, top[0] + c, 11.0, dim(rank(0.3 + 0.03 * i.to_f32()), k))
+    }
+    let drop = ease(t, add, 0.5)
+    dot(mut v, "gnew", x0 + slot * 11.0 + c, top[0] + c - 44.0 * (1.0 - drop), 11.0, dim(WARM, fade(t, add, 0.2) * k))
+    for i in 0..12 {
+        if i == 4 {
+            let gone = 1.0 - fade(t, cut, 0.3)
+            dot(mut v, "ghole", x0 + slot * 4.0 + c, top[1] + c, 11.0 * gone, dim(GREY, gone * k))
+        } else if i == 11 {
+            let u = ui.clamp01((t - cut - 0.5) / 0.6)
+            let s = u * u * (3.0 - 2.0 * u)
+            dot(mut v, "glast", x0 + slot * lerp(11.0, 4.0, s) + c, top[1] + c + 42.0 * (4.0 * s * (1.0 - s)), 11.0, dim(WARM, k))
+        } else {
+            dot(mut v, "gr$i", x0 + slot * i.to_f32() + c, top[1] + c, 11.0, dim(rank(0.3 + 0.03 * i.to_f32()), k))
+        }
+    }
+    words(mut v, mut stage, "g3", "About 0.1 microseconds each. A full block splits in two.", x0, 428.0, 17.0, ui.FACE_REGULAR, GREY, fade(t, cut + 1.1, 0.4) * k)
+}
+
+priv fn score(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let k = fade(t, SCORE, 0.4)
+    if k < 0.01 { return }
+    heading(mut v, mut stage, "h", "500 m around a place, in a million Tokyo streets", "Typical time for one search", k)
+    let names: [str; 3] = ["Check every place", "Packed R-tree", "GeoTrie"]
+    let times: [f32; 3] = [122.0, 1.9, 1.3]
+    let text: [str; 3] = ["122 µs", "1.9 µs", "1.3 µs"]
+    for i in 0..3 {
+        let y = 150.0 + 84.0 * i.to_f32()
+        let a = SCORE + 0.5 + 0.5 * i.to_f32()
+        let on = fade(t, a, 0.3) * k
+        let ink = if i == 2 { WARM } else { GREY }
+        let w = 700.0 * times[i] / 122.0
+        words(mut v, mut stage, "hn$i", names[i], MX, y, 18.0, ui.FACE_MEDIUM, if i == 2 { WARM } else { PAPER }, on)
+        box_at(mut v, "hb$i", ui.Rect.new(MX, y + 30.0, w * ease(t, a, 0.8), 22.0), 0.0, dim(ink, on))
+        words(mut v, mut stage, "ht$i", text[i], MX + w + 12.0, y + 27.0, 22.0, ui.FACE_TABULAR_MONO, if i == 2 { WARM } else { PAPER }, fade(t, a + 0.5, 0.3) * k)
+    }
+    words(mut v, mut stage, "h1", "A little ahead of a packed R-tree, which can't cheaply add or remove places.", MX, 424.0, 18.0, ui.FACE_MEDIUM, PAPER, fade(t, SCORE + 2.6, 0.4) * k)
+    words(mut v, mut stage, "h2", "Median, Apple M4, one thread. Map data © OpenStreetMap contributors.", MX, 496.0, 13.0, ui.FACE_REGULAR, GREY, fade(t, SCORE + 2.6, 0.4) * k)
+}
+
+/// Each sound belongs to something on screen: a cut, a step, a jump, a copy, a landing.
+priv fn sounds() -> audio.Buffer {
+    let tr = audio.sfx.Track.new((FINISH * 1000.0).to_u64() * 1000000, 48000u32)
+    tr.add_harmonic_tick(2.45, 440.0, -0.1, -16.0)
+    for i in 0..CUT_N { tr.add_harmonic_tick((CUT_AT + CUT_GAP * i.to_f32() + 0.25).to_f64(), if bit(i) { 587.33 } else { 440.0 }, -0.2, -17.0) }
+    for i in 0..3 { tr.add_harmonic_tick((BLOCKS + 2.4 + 1.3 * i.to_f32()).to_f64(), 392.0 + 98.0 * i.to_f64(), 0.0, -20.0) }
+    tr.add_harmonic_tick((INSIDE + 1.9).to_f64(), 523.25, 0.3, -18.0)
+    for i in 0..STEP_LEAF.len {
+        let kind = STEP_KIND[i]
+        let pan = strip_x(STEP_LEAF[i].to_u64()) / 960.0 - 0.5
+        let (hz, db): (f64, f32) = if kind >= 10u32 { (880.0, -16.0) } else if kind == 0u32 { (293.66, -25.0) } else if kind == 1u32 { (440.0, -20.0) } else { (659.25, -15.0) }
+        tr.add_harmonic_tick(step_time(i).to_f64(), hz, pan, db)
+    }
+    tr.add_harmonic_tick((CHANGE + 1.3).to_f64(), 523.25, 0.1, -17.0)
+    tr.add_harmonic_tick((CHANGE + 4.5).to_f64(), 440.0, -0.2, -17.0)
+    for i in 0..3 { tr.add_harmonic_tick((SCORE + 0.5 + 0.5 * i.to_f32()).to_f64(), 392.0 + 131.0 * i.to_f64(), 0.0, -18.0) }
+    tr.master_clean(-23.0, -3.0)
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Film> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let seq = bloodshot.Seq.new()
+    let marks: [(str, f32); 8] = [("Opening", 0.0), ("Cuts", CUTS), ("Sort", SORT), ("Blocks", BLOCKS), ("Inside", INSIDE), ("Search", SEARCH), ("Change", CHANGE), ("Score", SCORE)]
+    for m in marks {
+        seq.seek((m.1 * 1000.0).to_u64() * 1000000)
+        let _ = seq.beat(m.0)
+    }
+    seq.seek((FINISH * 1000.0).to_u64() * 1000000)
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => {
+            bloodshot.write_wav_i16(wav, sounds())?
+            [bloodshot.AudioClip.single(wav)]
+        }
+        .None => []
+    }
+    bloodshot.Scene<Film> {
+        title: "GeoTrie, explained", duration_ns: (FINISH * 1000.0).to_u64() * 1000000, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec.hd1080p60()
+        rig: Film { n: 0.0 }
+        auto_glide: true, audio: clips
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let (pid, nonce) = std.sys.Fs.temp_seed("geotrie")
+        let wav = std.path.join_in(std.path.host_flavor(), std.sys.temp_dir(), "bloodshot-geotrie-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("GeoTrie: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

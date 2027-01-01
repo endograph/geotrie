@@ -1,0 +1,180 @@
+# world, 1000000 places, load at start 4.9
+# world dense grid setting 0.5
+# world hash grid setting 13
+# world flat keys setting 0
+index,world,3,GeoTrie,1000000,14.21,59.9
+index,world,3,GeoTrie frozen,1000000,6.21,62.5
+index,world,3,dense grid,1000000,20.00,64.5
+index,world,3,hash grid,1000000,20.91,85.2
+index,world,3,flat keys,1000000,12.00,55.9
+index,world,3,flat keys 4 cells untested,1000000,12.00,57.4
+index,world,3,packed R-tree,1000000,13.07,92.3
+index,world,3,full scan,1000000,8.00,3.8
+index,world,3,SQLite R-tree,1000000,57.87,3271.0
+index,world,3,original on LevelDB,1000000,24.56,826.8
+index,world,3,LevelDB binary keys,1000000,20.75,695.1
+find,world,3,GeoTrie,place,50,1000,83,250,79.5,1.0,166.741,1.539,4.8
+find,world,3,GeoTrie frozen,place,50,1000,83,250,83.8,1.0,166.741,1.539,4.8
+find,world,3,dense grid,place,50,1000,125,1958,193.2,1.0,1262.370,1.011,4.8
+find,world,3,hash grid,place,50,1000,83,417,56.1,1.0,96.855,1.011,4.8
+find,world,3,flat keys,place,50,1000,125,334,121.1,1.0,1.701,1.011,4.8
+find,world,3,flat keys 4 cells untested,place,50,1000,125,292,127.5,1.0,1.701,1.701,4.8
+find,world,3,packed R-tree,place,50,1000,125,291,107.7,1.0,27.657,1.011,4.8
+find,world,3,full scan,place,50,200,112167,116750,112341.9,1.1,943396.226,1.009,4.8
+find,world,3,SQLite R-tree,place,50,200,4792,14125,3705.8,1.1,,1.009,4.8
+find,world,3,original on LevelDB,place,50,200,1833,4417,1364.0,1.1,2.448,2.448,4.8
+find,world,3,LevelDB binary keys,place,50,200,3167,5917,2529.0,1.1,1.127,1.009,4.8
+find,world,3,GeoTrie,place,200,1000,83,208,80.0,1.6,114.668,1.574,4.6
+find,world,3,GeoTrie frozen,place,200,1000,83,208,80.4,1.6,114.668,1.574,4.6
+find,world,3,dense grid,place,200,1000,83,2166,219.7,1.6,900.422,1.116,4.6
+find,world,3,hash grid,place,200,1000,42,500,71.2,1.6,78.602,1.116,4.6
+find,world,3,flat keys,place,200,1000,167,417,172.5,1.6,7.135,1.116,4.6
+find,world,3,flat keys 4 cells untested,place,200,1000,167,416,167.9,1.6,7.135,7.135,4.6
+find,world,3,packed R-tree,place,200,1000,125,250,117.0,1.6,20.946,1.116,4.6
+find,world,3,full scan,place,200,200,112167,116500,112490.0,1.7,604229.607,1.097,4.6
+find,world,3,SQLite R-tree,place,200,200,4959,13625,3826.0,1.7,,1.097,4.6
+find,world,3,original on LevelDB,place,200,200,2208,22333,2356.5,1.7,14.909,14.909,4.6
+find,world,3,LevelDB binary keys,place,200,200,3000,6500,2467.5,1.7,2.985,1.097,4.6
+find,world,3,GeoTrie,place,500,1000,83,250,88.6,5.3,41.322,1.475,4.6
+find,world,3,GeoTrie frozen,place,500,1000,83,250,88.8,5.3,41.322,1.475,4.6
+find,world,3,dense grid,place,500,1000,84,2709,283.9,5.3,321.955,1.232,4.6
+find,world,3,hash grid,place,500,1000,83,1042,105.8,5.3,31.809,1.232,4.6
+find,world,3,flat keys,place,500,1000,208,583,212.5,5.3,9.688,1.232,4.6
+find,world,3,flat keys 4 cells untested,place,500,1000,167,458,195.1,5.3,9.688,9.688,4.6
+find,world,3,packed R-tree,place,500,1000,125,292,136.8,5.3,8.782,1.232,4.6
+find,world,3,full scan,place,500,200,112167,116292,111939.2,6.0,165837.479,1.240,4.6
+find,world,3,SQLite R-tree,place,500,200,5417,19958,4567.3,6.0,,1.240,4.6
+find,world,3,original on LevelDB,place,500,200,2916,23500,3681.5,6.0,7.192,7.192,4.6
+find,world,3,LevelDB binary keys,place,500,200,3584,9250,3222.5,6.0,2.419,1.240,4.6
+find,world,3,GeoTrie,place,2000,1000,166,792,143.6,60.8,6.413,1.321,4.6
+find,world,3,GeoTrie frozen,place,2000,1000,125,667,140.9,60.8,6.413,1.321,4.6
+find,world,3,dense grid,place,2000,1000,208,8667,788.5,60.8,33.098,1.271,4.6
+find,world,3,hash grid,place,2000,1000,208,8666,434.8,60.8,5.530,1.271,4.6
+find,world,3,flat keys,place,2000,1000,292,3375,866.9,60.8,26.553,1.271,4.6
+find,world,3,flat keys 4 cells untested,place,2000,1000,292,1208,341.0,60.8,26.553,26.553,4.6
+find,world,3,packed R-tree,place,2000,1000,250,1084,217.0,60.8,2.665,1.271,4.6
+find,world,3,full scan,place,2000,200,112500,122833,113259.4,57.6,17352.074,1.269,4.6
+find,world,3,SQLite R-tree,place,2000,200,8250,77000,11568.8,57.6,,1.269,4.6
+find,world,3,original on LevelDB,place,2000,200,7667,1658000,50061.7,57.6,18.681,18.681,4.6
+find,world,3,LevelDB binary keys,place,2000,200,5042,54166,8048.5,57.6,2.715,1.269,4.6
+find,world,3,GeoTrie,place,10000,1000,375,4291,646.4,1414.5,1.758,1.238,4.6
+find,world,3,GeoTrie frozen,place,10000,1000,334,3916,607.9,1414.5,1.758,1.238,4.6
+find,world,3,dense grid,place,10000,1000,500,17667,1747.9,1414.5,3.592,1.234,4.6
+find,world,3,hash grid,place,10000,1000,1375,71625,3073.8,1414.5,1.732,1.234,4.6
+find,world,3,flat keys,place,10000,1000,833,32458,5787.4,1414.5,10.204,1.234,4.6
+find,world,3,flat keys 4 cells untested,place,10000,1000,791,6041,1064.8,1414.5,10.204,10.204,4.6
+find,world,3,packed R-tree,place,10000,1000,542,4875,773.8,1414.5,1.410,1.234,4.6
+find,world,3,full scan,place,10000,200,117458,371000,137173.5,1374.4,745.799,1.230,4.6
+find,world,3,SQLite R-tree,place,10000,200,34833,1919000,152237.1,1374.4,,1.230,4.6
+find,world,3,original on LevelDB,place,10000,142,85958,4016417,690498.0,1562.0,10.217,10.217,4.6
+find,world,3,LevelDB binary keys,place,10000,200,21833,1250500,116149.8,1374.4,2.625,1.230,4.6
+find,world,3,GeoTrie,anywhere,500,1000,41,84,50.0,0.0,70848.500,2.500,4.6
+find,world,3,GeoTrie frozen,anywhere,500,1000,41,84,50.6,0.0,70848.500,2.500,4.6
+find,world,3,dense grid,anywhere,500,1000,0,41,6.1,0.0,160.500,1.000,4.6
+find,world,3,hash grid,anywhere,500,1000,0,42,17.9,0.0,21.000,1.000,4.6
+find,world,3,flat keys,anywhere,500,1000,83,125,73.5,0.0,29.500,1.000,4.6
+find,world,3,flat keys 4 cells untested,anywhere,500,1000,83,125,68.1,0.0,29.500,29.500,4.6
+find,world,3,packed R-tree,anywhere,500,1000,41,84,57.9,0.0,8368.000,1.000,4.6
+find,world,3,full scan,anywhere,500,200,112083,116416,112205.8,0.0,200000000.000,0.000,4.6
+find,world,3,SQLite R-tree,anywhere,500,200,3583,10208,2791.9,0.0,,0.000,4.6
+find,world,3,original on LevelDB,anywhere,500,200,1875,4583,1599.8,0.0,,0.000,4.6
+find,world,3,LevelDB binary keys,anywhere,500,200,3000,5625,2599.4,0.0,,0.000,4.6
+find,world,3,GeoTrie,anywhere,5000,1000,41,125,52.8,0.0,3827.538,1.769,4.6
+find,world,3,GeoTrie frozen,anywhere,5000,1000,41,125,54.0,0.0,3827.538,1.769,4.6
+find,world,3,dense grid,anywhere,5000,1000,0,42,7.2,0.0,12.744,1.256,4.6
+find,world,3,hash grid,anywhere,5000,1000,83,458,113.1,0.0,2.487,1.256,4.6
+find,world,3,flat keys,anywhere,5000,1000,83,208,87.5,0.0,21.692,1.256,4.6
+find,world,3,flat keys 4 cells untested,anywhere,5000,1000,83,208,84.3,0.0,21.692,21.692,4.6
+find,world,3,packed R-tree,anywhere,5000,1000,41,84,57.6,0.0,471.795,1.256,4.6
+find,world,3,full scan,anywhere,5000,200,112125,115000,112198.3,0.1,16666666.667,1.083,4.6
+find,world,3,SQLite R-tree,anywhere,5000,200,3459,7375,2719.4,0.1,,1.083,4.6
+find,world,3,original on LevelDB,anywhere,5000,200,1584,3875,1348.5,0.1,9.750,9.750,4.6
+find,world,3,LevelDB binary keys,anywhere,5000,200,2167,4208,1934.4,0.1,2.667,1.083,4.6
+find,world,3,GeoTrie,parallel,100,100,3458,11541,2380.8,35.4,216.618,1.824,4.6
+find,world,3,GeoTrie frozen,parallel,100,100,3167,10791,2188.8,35.4,216.618,1.824,4.6
+find,world,3,dense grid,parallel,100,100,1125,14500,1114.2,35.4,182.891,1.000,4.6
+find,world,3,hash grid,parallel,100,100,63375,124625,63300.0,35.4,47.244,1.000,4.6
+find,world,3,flat keys,parallel,100,100,372750,375083,373718.3,35.4,28272.547,1.000,4.6
+find,world,3,flat keys 4 cells untested,parallel,100,100,54334,84583,54411.2,35.4,28272.547,28272.547,4.6
+find,world,3,packed R-tree,parallel,100,100,3750,13708,2293.3,35.4,79.597,1.000,4.6
+find,world,3,full scan,parallel,100,100,112708,119875,112809.6,35.4,28272.547,1.000,4.6
+find,world,3,SQLite R-tree,parallel,100,100,104458,206916,88459.2,35.4,,1.000,4.6
+find,world,3,original on LevelDB,parallel,100,5,44825500,45368040,44355266.8,32.2,31055.901,31055.901,4.6
+find,world,3,LevelDB binary keys,parallel,100,10,11273500,12661667,9974895.9,22.8,14252.833,1.000,4.6
+find,world,3,GeoTrie,meridian,100,100,4083,16792,3088.8,30.6,340.324,2.863,4.6
+find,world,3,GeoTrie frozen,meridian,100,100,3750,14208,2815.0,30.6,340.324,2.863,4.6
+find,world,3,dense grid,meridian,100,100,5917,22500,3436.7,30.6,176.626,1.000,4.6
+find,world,3,hash grid,meridian,100,100,37125,70833,35146.2,30.6,47.566,1.000,4.6
+find,world,3,flat keys,meridian,100,100,372875,375750,373233.3,30.6,32679.739,1.000,4.6
+find,world,3,flat keys 4 cells untested,meridian,100,100,54375,83291,54443.8,30.6,32679.739,32679.739,4.6
+find,world,3,packed R-tree,meridian,100,100,3750,15750,2235.0,30.6,86.379,1.000,4.6
+find,world,3,full scan,meridian,100,100,112333,122417,112776.7,30.6,32679.739,1.000,4.6
+find,world,3,SQLite R-tree,meridian,100,100,153875,291208,139670.4,30.6,,1.000,4.6
+find,world,3,original on LevelDB,meridian,100,5,44519500,44833500,44146741.6,66.0,15151.515,15151.515,4.6
+find,world,3,LevelDB binary keys,meridian,100,11,10939583,11308250,9123310.5,44.4,6618.211,1.000,4.6
+find,world,3,GeoTrie,place,100000,1000,500,6458,1269.8,16388.0,1.019,1.006,4.3
+find,world,3,GeoTrie frozen,place,100000,1000,459,6333,1255.1,16388.0,1.019,1.006,4.3
+find,world,3,dense grid,place,100000,1000,625,5750,1142.0,16388.0,1.009,1.006,4.3
+find,world,3,hash grid,place,100000,1000,22209,240500,39436.0,16388.0,1.007,1.006,4.3
+find,world,3,flat keys,place,100000,1000,1500,37958,10164.0,16388.0,1.594,1.006,4.3
+find,world,3,flat keys 4 cells untested,place,100000,1000,1083,8791,1672.5,16388.0,1.594,1.594,4.3
+find,world,3,packed R-tree,place,100000,1000,625,6583,1303.5,16388.0,1.011,1.006,4.3
+find,world,3,full scan,place,100000,200,134208,498792,208230.6,19345.9,52.207,1.003,4.3
+find,world,3,SQLite R-tree,place,100000,74,133750,8736291,1310891.3,15865.0,,1.004,4.3
+find,world,3,original on LevelDB,place,100000,88,92292,43942832,1176838.5,15133.9,1.791,1.791,4.3
+find,world,3,LevelDB binary keys,place,100000,158,57375,3171583,621892.4,19269.3,1.050,1.003,4.3
+find,world,3,GeoTrie,polar,100000,1000,208,2250,463.4,839.8,2.057,1.084,4.0
+find,world,3,GeoTrie frozen,polar,100000,1000,167,2250,447.0,839.8,2.057,1.084,4.0
+find,world,3,dense grid,polar,100000,1000,166,1584,283.8,839.8,1.121,1.080,4.0
+find,world,3,hash grid,polar,100000,1000,277166,2142042,556971.5,839.8,1.091,1.080,4.0
+find,world,3,flat keys,polar,100000,1000,3375,373333,75866.3,839.8,241.313,1.080,4.0
+find,world,3,flat keys 4 cells untested,polar,100000,1000,708,54916,11048.8,839.8,241.313,241.313,4.0
+find,world,3,packed R-tree,polar,100000,1000,208,2625,497.1,839.8,1.362,1.080,4.0
+find,world,3,full scan,polar,100000,200,112417,244333,127154.6,491.4,2248.677,1.074,4.0
+find,world,3,SQLite R-tree,polar,100000,200,7625,774167,51251.0,491.4,,1.074,4.0
+find,world,3,original on LevelDB,polar,100000,18,1667458,44572416,6362393.6,102.2,1398.782,1398.782,4.0
+find,world,3,LevelDB binary keys,polar,100000,200,30209,4121458,471433.5,491.4,30.580,1.074,4.0
+find,world,3,GeoTrie,place,1e+06,40,3708,12375,2853.1,25020.1,1.120,1.055,4.0
+find,world,3,GeoTrie frozen,place,1e+06,40,3791,11166,2476.1,25020.1,1.120,1.055,4.0
+find,world,3,dense grid,place,1e+06,40,7125,16125,3062.5,25020.1,1.058,1.055,4.0
+find,world,3,hash grid,place,1e+06,40,1449292,2273958,1509378.1,25020.1,1.055,1.055,4.0
+find,world,3,flat keys,place,1e+06,40,22666,379750,40601.0,25020.1,4.262,1.055,4.0
+find,world,3,flat keys 4 cells untested,place,1e+06,40,4500,61000,5949.0,25020.1,4.262,4.262,4.0
+find,world,3,packed R-tree,place,1e+06,40,4083,10916,2564.6,25020.1,1.071,1.055,4.0
+find,world,3,full scan,place,1e+06,40,273917,644666,310835.4,25020.1,44.964,1.055,4.0
+find,world,3,SQLite R-tree,place,1e+06,40,1015583,8966750,2273193.8,25020.1,,1.055,4.0
+find,world,3,original on LevelDB,place,1e+06,17,6441208,12118959,6365254.9,27630.2,5.238,5.238,4.0
+find,world,3,LevelDB binary keys,place,1e+06,40,647459,4013875,1116011.4,25020.1,1.440,1.055,4.0
+find,world,3,GeoTrie,polar,1e+06,40,2166,7209,1847.9,8291.1,1.461,1.245,3.9
+find,world,3,GeoTrie frozen,polar,1e+06,40,2083,6709,1829.2,8291.1,1.461,1.245,3.9
+find,world,3,dense grid,polar,1e+06,40,2083,7000,1517.7,8291.1,1.253,1.244,3.9
+find,world,3,hash grid,polar,1e+06,40,1338667,1434000,1351215.6,8291.1,1.247,1.244,3.9
+find,world,3,flat keys,polar,1e+06,40,378417,383833,384817.7,8291.1,120.611,1.244,3.9
+find,world,3,flat keys 4 cells untested,polar,1e+06,40,54417,89292,54438.6,8291.1,120.611,120.611,3.9
+find,world,3,packed R-tree,polar,1e+06,40,2542,10834,1962.5,8291.1,1.313,1.244,3.9
+find,world,3,full scan,polar,1e+06,40,198334,303208,195362.5,8291.1,120.611,1.244,3.9
+find,world,3,SQLite R-tree,polar,1e+06,40,1102708,1482625,872681.2,8291.1,,1.244,3.9
+find,world,3,original on LevelDB,polar,1e+06,5,44353916,44789792,45151200.0,10756.6,92.966,92.966,3.9
+find,world,3,LevelDB binary keys,polar,1e+06,28,3174666,4329125,3530587.8,7900.0,14.089,1.248,3.9
+find,world,3,GeoTrie,date line,2000,1000,125,292,170.6,59.0,9.284,1.381,3.9
+find,world,3,GeoTrie frozen,date line,2000,1000,125,333,172.9,59.0,9.284,1.381,3.9
+find,world,3,dense grid,date line,2000,1000,125,2125,475.5,59.0,27.261,1.247,3.9
+find,world,3,hash grid,date line,2000,1000,125,458,163.8,59.0,5.106,1.247,3.9
+find,world,3,flat keys,date line,2000,1000,375,1041,464.9,59.0,8.352,1.247,3.9
+find,world,3,flat keys 4 cells untested,date line,2000,1000,333,583,336.8,59.0,8.352,8.352,3.9
+find,world,3,packed R-tree,date line,2000,1000,167,375,221.4,59.0,2.818,1.247,3.9
+find,world,3,full scan,date line,2000,200,229958,240458,233165.8,58.7,34054.146,1.243,3.9
+find,world,3,SQLite R-tree,date line,2000,200,9083,34042,11585.4,58.7,,1.243,3.9
+find,world,3,original on LevelDB,date line,2000,200,9792,93542,23462.7,58.7,8.165,8.165,3.9
+find,world,3,LevelDB binary keys,date line,2000,200,6000,27584,8207.5,58.7,2.403,1.243,3.9
+find,world,3,GeoTrie,date line,20000,1000,500,1666,657.4,2552.1,1.446,1.153,3.9
+find,world,3,GeoTrie frozen,date line,20000,1000,417,1291,632.0,2552.1,1.446,1.153,3.9
+find,world,3,dense grid,date line,20000,1000,583,3625,1180.5,2552.1,1.647,1.151,3.9
+find,world,3,hash grid,date line,20000,1000,2292,5917,3275.5,2552.1,1.306,1.151,3.9
+find,world,3,flat keys,date line,20000,1000,1208,5542,3344.3,2552.1,3.016,1.151,3.9
+find,world,3,flat keys 4 cells untested,date line,20000,1000,542,2167,701.1,2552.1,3.016,3.016,3.9
+find,world,3,packed R-tree,date line,20000,1000,584,1875,850.0,2552.1,1.255,1.151,3.9
+find,world,3,full scan,date line,20000,200,247459,336167,265067.1,2522.5,792.860,1.144,3.9
+find,world,3,SQLite R-tree,date line,20000,200,123667,710084,256996.5,2522.5,,1.144,3.9
+find,world,3,original on LevelDB,date line,20000,200,97084,593834,246150.0,2522.5,2.166,2.166,3.9
+find,world,3,LevelDB binary keys,date line,20000,200,61667,358875,150006.5,2522.5,1.751,1.144,3.9

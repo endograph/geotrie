@@ -1,0 +1,27 @@
+# tokyo-streets, 1016439 places, load at start 7.6
+search,tokyo-streets,2,GeoTrie,built,389.2,5198.8,14.14,7.6
+change,tokyo-streets,2,GeoTrie,add,41,459,830291,92.8,7.6
+change,tokyo-streets,2,GeoTrie,remove added,83,292,7875,83.8,7.6
+change,tokyo-streets,2,GeoTrie,move (remove and add),,,,166.3,7.6
+search,tokyo-streets,2,GeoTrie,after moving every place,388.5,6428.6,20.24,7.6
+change,tokyo-streets,2,GeoTrie,compact (whole index, ms),,,,28.7,7.6
+search,tokyo-streets,2,GeoTrie,compacted,330.7,5124.9,14.14,7.6
+search,tokyo-streets,2,B-tree of keys,built,6447.1,398436.9,nan,7.6
+change,tokyo-streets,2,B-tree of keys,add,209,500,13292,245.9,7.6
+change,tokyo-streets,2,B-tree of keys,remove added,167,375,19125,201.1,7.6
+change,tokyo-streets,2,B-tree of keys,move (remove and add),,,,532.2,7.6
+search,tokyo-streets,2,B-tree of keys,after moving every place,6502.9,415724.4,nan,7.6
+search,tokyo-streets,2,hash grid of arrays,built,793.9,24483.1,nan,7.3
+change,tokyo-streets,2,hash grid of arrays,add,0,83,9625,18.7,7.3
+change,tokyo-streets,2,hash grid of arrays,remove added,83,333,7250,97.2,7.3
+change,tokyo-streets,2,hash grid of arrays,move (remove and add),,,,137.0,7.3
+search,tokyo-streets,2,hash grid of arrays,after moving every place,733.9,25126.5,nan,7.3
+search,tokyo-streets,2,SQLite R-tree,built,37764.0,2325875.3,59.96,7.3
+change,tokyo-streets,2,SQLite R-tree,add,3333,24875,62500,3836.5,7.3
+change,tokyo-streets,2,SQLite R-tree,remove added,4333,6541,64584,4512.9,7.3
+search,tokyo-streets,2,LevelDB binary keys,built,28031.2,1607601.0,19.13,7.0
+change,tokyo-streets,2,LevelDB binary keys,add,1750,2709,39042,1792.7,7.0
+change,tokyo-streets,2,LevelDB binary keys,remove added,1791,2500,1227250,1842.5,7.0
+change,tokyo-streets,2,one sorted array,add,168500,334667,377834,169514.7,7.0
+change,tokyo-streets,2,GeoTrie,add from empty in random order,,,,76.8,7.0
+search,tokyo-streets,2,GeoTrie,added one by one,352.4,5904.0,15.97,7.0

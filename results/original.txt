@@ -1,0 +1,10 @@
+1. query 0.45 cells east of centre (0.05 from the edge): 1 range(s), wanted 2
+   query 0.05 cells east of centre (nowhere near it):   2 range(s), wanted 1
+2. place 0.10 cells north, just over the edge: found [], wanted [north]
+   range de0d9eac .. de0d9eac~
+   range de0d9eae .. de0d9eac~  EMPTY
+   most rows returned for four 300 x 500 m cells over 20,000 places in one square degree: 2738, wanted under 10
+3. after add and remove, 1 key(s) left, wanted 0. del() was called with a object
+4. query in the last cell before longitude 180 threw: accepted input range: [-100, 100]
+5. searching at resolution 12, the default start, exactly where a place is: found [], wanted [here]
+   12 characters hold 24 bits per axis: cells of 1.19 m by 2.39 m at the equator

@@ -1,0 +1,114 @@
+# tokyo-streets, 1016439 places, load at start 7.4
+# tokyo-streets dense grid setting 2
+# tokyo-streets hash grid setting 16
+# tokyo-streets flat keys setting 2
+index,tokyo-streets,2,GeoTrie,1016439,14.14,38.8
+index,tokyo-streets,2,GeoTrie frozen,1016439,6.14,43.7
+index,tokyo-streets,2,dense grid,1016439,14.00,48.2
+index,tokyo-streets,2,hash grid,1016439,12.07,50.8
+index,tokyo-streets,2,flat keys,1016439,12.00,36.0
+index,tokyo-streets,2,flat keys 4 cells untested,1016439,12.00,36.2
+index,tokyo-streets,2,packed R-tree,1016439,13.07,68.2
+index,tokyo-streets,2,full scan,1016439,8.00,3.9
+index,tokyo-streets,2,SQLite R-tree,1016439,59.96,5066.1
+index,tokyo-streets,2,original on LevelDB,1016439,21.28,921.1
+index,tokyo-streets,2,LevelDB binary keys,1016439,19.13,810.3
+find,tokyo-streets,2,GeoTrie,place,50,1000,250,750,165.5,29.9,11.112,1.205,10.1
+find,tokyo-streets,2,GeoTrie frozen,place,50,1000,209,667,140.5,29.9,11.112,1.205,10.1
+find,tokyo-streets,2,dense grid,place,50,1000,416,833,116.5,29.9,2.118,1.185,10.1
+find,tokyo-streets,2,hash grid,place,50,1000,458,1542,355.9,29.9,29.248,1.185,10.1
+find,tokyo-streets,2,flat keys,place,50,1000,958,2583,635.2,29.9,2.201,1.185,10.1
+find,tokyo-streets,2,flat keys 4 cells untested,place,50,1000,833,2459,416.1,29.9,7.097,7.097,10.1
+find,tokyo-streets,2,packed R-tree,place,50,1000,375,1000,191.3,29.9,2.974,1.185,10.1
+find,tokyo-streets,2,full scan,place,50,200,124542,314375,183935.8,28.4,35764.919,1.177,10.1
+find,tokyo-streets,2,SQLite R-tree,place,50,200,8959,33334,11767.1,28.4,,1.177,10.1
+find,tokyo-streets,2,original on LevelDB,place,50,200,21167,128042,51918.3,28.4,18.201,18.201,10.1
+find,tokyo-streets,2,LevelDB binary keys,place,50,200,6417,16083,6372.9,28.4,2.194,1.177,10.1
+find,tokyo-streets,2,GeoTrie,place,200,1000,542,1667,507.9,290.1,3.512,1.251,10.1
+find,tokyo-streets,2,GeoTrie frozen,place,200,1000,500,1666,436.5,290.1,3.512,1.251,10.1
+find,tokyo-streets,2,dense grid,place,200,1000,1417,2750,956.0,290.1,1.513,1.244,10.1
+find,tokyo-streets,2,hash grid,place,200,1000,1042,2709,1059.9,290.1,6.022,1.244,10.1
+find,tokyo-streets,2,flat keys,place,200,1000,1833,5250,1487.3,290.1,2.587,1.244,10.1
+find,tokyo-streets,2,flat keys 4 cells untested,place,200,1000,1125,5084,642.4,290.1,9.220,9.220,10.1
+find,tokyo-streets,2,packed R-tree,place,200,1000,875,2250,730.1,290.1,1.754,1.244,10.1
+find,tokyo-streets,2,full scan,place,200,200,121291,132792,182543.3,287.2,3539.256,1.239,10.1
+find,tokyo-streets,2,SQLite R-tree,place,200,200,38500,232833,46774.0,287.2,,1.239,10.1
+find,tokyo-streets,2,original on LevelDB,place,200,200,247541,842291,405685.8,287.2,22.649,22.649,10.1
+find,tokyo-streets,2,LevelDB binary keys,place,200,200,26209,104916,35933.5,287.2,2.497,1.239,10.1
+find,tokyo-streets,2,GeoTrie,place,500,1000,1334,2792,1307.9,1617.9,2.058,1.247,9.9
+find,tokyo-streets,2,GeoTrie frozen,place,500,1000,1292,2917,1214.7,1617.9,2.058,1.247,9.9
+find,tokyo-streets,2,dense grid,place,500,1000,3375,6625,2199.4,1617.9,1.349,1.244,9.9
+find,tokyo-streets,2,hash grid,place,500,1000,2375,5125,2529.8,1617.9,2.808,1.244,9.9
+find,tokyo-streets,2,flat keys,place,500,1000,3334,8875,2668.8,1617.9,2.290,1.244,9.9
+find,tokyo-streets,2,flat keys 4 cells untested,place,500,1000,1250,6541,1140.0,1617.9,7.168,7.168,9.9
+find,tokyo-streets,2,packed R-tree,place,500,1000,1916,3875,1470.0,1617.9,1.442,1.244,9.9
+find,tokyo-streets,2,full scan,place,500,200,124250,139958,129932.3,1744.8,582.567,1.243,9.9
+find,tokyo-streets,2,SQLite R-tree,place,500,200,210041,1015250,800893.1,1744.8,,1.243,9.9
+find,tokyo-streets,2,original on LevelDB,place,500,40,704667,13059958,1558696.9,1753.4,6.960,6.960,9.9
+find,tokyo-streets,2,LevelDB binary keys,place,500,54,133875,1417625,631473.8,1822.9,2.222,1.244,9.9
+find,tokyo-streets,2,GeoTrie,place,2000,1000,6333,10625,5979.5,20800.2,1.454,1.251,9.9
+find,tokyo-streets,2,GeoTrie frozen,place,2000,1000,6375,10750,6166.1,20800.2,1.454,1.251,9.9
+find,tokyo-streets,2,dense grid,place,2000,1000,14208,28083,16178.5,20800.2,1.276,1.251,9.9
+find,tokyo-streets,2,hash grid,place,2000,1000,10708,17667,14174.0,20800.2,1.589,1.251,9.9
+find,tokyo-streets,2,flat keys,place,2000,1000,22916,40666,32146.4,20800.2,2.341,1.251,9.9
+find,tokyo-streets,2,flat keys 4 cells untested,place,2000,1000,8542,20458,9626.3,20800.2,6.876,6.876,9.9
+find,tokyo-streets,2,packed R-tree,place,2000,1000,9042,14667,8857.8,20800.2,1.304,1.251,9.9
+find,tokyo-streets,2,full scan,place,2000,200,148791,324375,302994.0,20615.3,49.305,1.253,9.9
+find,tokyo-streets,2,SQLite R-tree,place,2000,15,2128208,4533167,3280205.6,18559.3,,1.272,9.9
+find,tokyo-streets,2,original on LevelDB,place,2000,7,6422833,16197334,8135208.3,19223.0,7.442,7.442,9.9
+find,tokyo-streets,2,LevelDB binary keys,place,2000,31,1682250,4167750,1964907.3,20912.5,2.308,1.263,9.9
+find,tokyo-streets,2,GeoTrie,place,10000,100,44708,86958,44008.3,364348.2,1.213,1.183,11.0
+find,tokyo-streets,2,GeoTrie frozen,place,10000,100,43959,75083,43303.8,364348.2,1.213,1.183,11.0
+find,tokyo-streets,2,dense grid,place,10000,100,79833,156709,74406.7,364348.2,1.186,1.183,11.0
+find,tokyo-streets,2,hash grid,place,10000,100,74208,128833,70555.4,364348.2,1.229,1.183,11.0
+find,tokyo-streets,2,flat keys,place,10000,100,353667,400625,306968.8,364348.2,1.990,1.183,11.0
+find,tokyo-streets,2,flat keys 4 cells untested,place,10000,100,69083,107750,95630.8,364348.2,2.727,2.727,11.0
+find,tokyo-streets,2,packed R-tree,place,10000,100,49708,92167,53072.1,364348.2,1.190,1.183,11.0
+find,tokyo-streets,2,full scan,place,10000,100,324167,624375,371172.9,364348.2,2.790,1.183,11.0
+find,tokyo-streets,2,SQLite R-tree,place,10000,5,52749416,81863664,48937441.6,394108.6,,1.170,11.0
+find,tokyo-streets,2,original on LevelDB,place,10000,5,52891832,61068584,66294425.0,394108.6,2.579,2.579,11.0
+find,tokyo-streets,2,LevelDB binary keys,place,10000,5,35283168,45126000,33397758.4,394108.6,1.858,1.170,11.0
+find,tokyo-streets,2,GeoTrie,anywhere,500,1000,875,2667,761.4,780.4,2.334,1.272,11.2
+find,tokyo-streets,2,GeoTrie frozen,anywhere,500,1000,792,2708,799.6,780.4,2.334,1.272,11.2
+find,tokyo-streets,2,dense grid,anywhere,500,1000,2083,6208,3604.2,780.4,1.385,1.269,11.2
+find,tokyo-streets,2,hash grid,anywhere,500,1000,1500,4500,1415.4,780.4,3.031,1.269,11.2
+find,tokyo-streets,2,flat keys,anywhere,500,1000,2459,8750,2480.3,780.4,2.463,1.269,11.2
+find,tokyo-streets,2,flat keys 4 cells untested,anywhere,500,1000,1000,5833,976.1,780.4,8.384,8.384,11.2
+find,tokyo-streets,2,packed R-tree,anywhere,500,1000,1334,3916,1140.1,780.4,1.526,1.269,11.2
+find,tokyo-streets,2,full scan,anywhere,500,200,123417,346625,209029.4,723.5,1404.979,1.269,11.2
+find,tokyo-streets,2,SQLite R-tree,anywhere,500,200,109750,429459,221482.1,723.5,,1.269,11.2
+find,tokyo-streets,2,original on LevelDB,anywhere,500,122,303000,2250542,619808.1,712.6,8.780,8.780,11.2
+find,tokyo-streets,2,LevelDB binary keys,anywhere,500,200,78625,215416,172376.7,723.5,2.533,1.269,11.2
+find,tokyo-streets,2,GeoTrie,anywhere,5000,1000,11916,31250,21761.6,73975.7,1.343,1.259,11.2
+find,tokyo-streets,2,GeoTrie frozen,anywhere,5000,1000,12750,33459,13120.5,73975.7,1.343,1.259,11.2
+find,tokyo-streets,2,dense grid,anywhere,5000,1000,28417,73917,42380.6,73975.7,1.270,1.259,11.2
+find,tokyo-streets,2,hash grid,anywhere,5000,1000,21416,51500,34172.8,73975.7,1.396,1.259,11.2
+find,tokyo-streets,2,flat keys,anywhere,5000,1000,74709,242750,99216.4,73975.7,3.037,1.259,11.2
+find,tokyo-streets,2,flat keys 4 cells untested,anywhere,5000,1000,34792,76875,47917.4,73975.7,8.670,8.670,11.2
+find,tokyo-streets,2,packed R-tree,anywhere,5000,1000,15416,41250,21124.8,73975.7,1.281,1.259,11.2
+find,tokyo-streets,2,full scan,anywhere,5000,200,183292,410958,268729.6,77368.5,13.138,1.260,11.2
+find,tokyo-streets,2,SQLite R-tree,anywhere,5000,6,13275167,17049042,15069513.8,67703.2,,1.293,11.2
+find,tokyo-streets,2,original on LevelDB,anywhere,5000,5,35224960,76788712,51034433.2,68377.0,10.447,10.447,11.2
+find,tokyo-streets,2,LevelDB binary keys,anywhere,5000,10,10048375,23108250,8927879.2,59210.7,3.595,1.287,11.2
+find,tokyo-streets,2,GeoTrie,parallel,100,100,7000,13291,5751.7,4689.5,3.209,1.009,10.9
+find,tokyo-streets,2,GeoTrie frozen,parallel,100,100,6625,13291,5328.3,4689.5,3.209,1.009,10.9
+find,tokyo-streets,2,dense grid,parallel,100,100,2042,3500,1523.3,4689.5,1.450,1.000,10.9
+find,tokyo-streets,2,hash grid,parallel,100,100,24833,46667,23380.4,4689.5,7.366,1.000,10.9
+find,tokyo-streets,2,flat keys,parallel,100,100,379041,385083,382045.0,4689.5,216.750,1.000,10.9
+find,tokyo-streets,2,flat keys 4 cells untested,parallel,100,100,55292,81000,55362.9,4689.5,216.750,216.750,10.9
+find,tokyo-streets,2,packed R-tree,parallel,100,100,9542,19416,6487.5,4689.5,1.705,1.000,10.9
+find,tokyo-streets,2,full scan,parallel,100,100,132666,143042,130815.4,4689.5,216.750,1.000,10.9
+find,tokyo-streets,2,SQLite R-tree,parallel,100,100,585916,763667,550420.4,4689.5,,1.000,10.9
+find,tokyo-streets,2,original on LevelDB,parallel,100,5,44658708,45493376,45331691.8,5130.8,198.105,198.105,10.9
+find,tokyo-streets,2,LevelDB binary keys,parallel,100,5,33758960,35261376,33985900.0,5130.8,198.105,1.000,10.9
+find,tokyo-streets,2,GeoTrie,meridian,100,100,10833,23334,9980.0,3174.1,6.938,1.023,10.1
+find,tokyo-streets,2,GeoTrie frozen,meridian,100,100,9750,22584,8851.7,3174.1,6.938,1.023,10.1
+find,tokyo-streets,2,dense grid,meridian,100,100,21375,74917,14207.9,3174.1,1.547,1.000,10.1
+find,tokyo-streets,2,hash grid,meridian,100,100,23125,49667,19309.6,3174.1,7.203,1.000,10.1
+find,tokyo-streets,2,flat keys,meridian,100,100,379291,384792,380638.8,3174.1,320.232,1.000,10.1
+find,tokyo-streets,2,flat keys 4 cells untested,meridian,100,100,55208,85916,55290.8,3174.1,320.232,320.232,10.1
+find,tokyo-streets,2,packed R-tree,meridian,100,100,10792,25500,6927.9,3174.1,2.393,1.000,10.1
+find,tokyo-streets,2,full scan,meridian,100,100,127042,132000,125860.4,3174.1,320.232,1.000,10.1
+find,tokyo-streets,2,SQLite R-tree,meridian,100,100,460708,632083,439973.3,3174.1,,1.000,10.1
+find,tokyo-streets,2,original on LevelDB,meridian,100,5,44960500,45742456,44797125.0,2741.4,370.774,370.774,10.1
+find,tokyo-streets,2,LevelDB binary keys,meridian,100,5,33576792,35425084,33710108.4,2741.4,370.774,1.000,10.1

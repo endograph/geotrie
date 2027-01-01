@@ -1,0 +1,27 @@
+# world, 1000000 places, load at start 7.0
+search,world,2,GeoTrie,built,85.3,182.9,14.21,7.0
+change,world,2,GeoTrie,add,42,958,738583,108.6,7.0
+change,world,2,GeoTrie,remove added,83,292,4084,83.1,7.0
+change,world,2,GeoTrie,move (remove and add),,,,171.8,7.0
+search,world,2,GeoTrie,after moving every place,78.6,171.2,20.38,7.0
+change,world,2,GeoTrie,compact (whole index, ms),,,,28.2,7.0
+search,world,2,GeoTrie,compacted,80.3,169.2,14.21,7.0
+search,world,2,B-tree of keys,built,380.8,1960.7,nan,7.0
+change,world,2,B-tree of keys,add,209,458,23042,233.5,7.0
+change,world,2,B-tree of keys,remove added,208,375,7792,215.0,7.0
+change,world,2,B-tree of keys,move (remove and add),,,,524.3,7.0
+search,world,2,B-tree of keys,after moving every place,354.2,1923.1,nan,7.0
+search,world,2,hash grid of arrays,built,61.1,411.4,nan,7.0
+change,world,2,hash grid of arrays,add,42,209,11750,48.6,7.0
+change,world,2,hash grid of arrays,remove added,42,250,8583,69.2,7.0
+change,world,2,hash grid of arrays,move (remove and add),,,,175.3,7.0
+search,world,2,hash grid of arrays,after moving every place,57.6,416.5,nan,7.0
+search,world,2,SQLite R-tree,built,3617.1,13312.6,57.87,6.5
+change,world,2,SQLite R-tree,add,3167,32542,66083,3827.4,6.5
+change,world,2,SQLite R-tree,remove added,4208,8291,85209,4568.1,6.5
+search,world,2,LevelDB binary keys,built,2447.6,8788.3,20.75,6.5
+change,world,2,LevelDB binary keys,add,1750,2875,22875,1807.6,6.5
+change,world,2,LevelDB binary keys,remove added,1791,3209,297792,1852.7,6.5
+change,world,2,one sorted array,add,156291,322417,355375,159688.9,6.5
+change,world,2,GeoTrie,add from empty in random order,,,,84.7,6.5
+search,world,2,GeoTrie,added one by one,84.7,182.4,15.79,6.5

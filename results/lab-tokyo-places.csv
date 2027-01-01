@@ -1,0 +1,42 @@
+# section,set,...   directory: name, ns each, ns when each waits for the last, extra bytes per place | cover: radius, levels finer, ranges, rows wanted, rows read per wanted | filter: columns, rows/ns, bytes
+# tokyo-places.tsv 115088 rows, load 3.0
+directory,tokyo-places.tsv,std::lower_bound,26.0,50.2,0.000
+directory,tokyo-places.tsv,branchless binary,17.2,52.4,0.000
+directory,tokyo-places.tsv,Eytzinger copy,18.2,17.2,12.000
+directory,tokyo-places.tsv,radix n/16 slots,18.7,50.7,0.194
+directory,tokyo-places.tsv,radix n slots,15.8,45.8,3.099
+directory,tokyo-places.tsv,learned lines,25.9,56.9,0.163
+directory,tokyo-places.tsv,every 128th key,19.5,52.5,0.063
+filter,tokyo-places.tsv,64-bit key scalar,2.25,8.0,
+filter,tokyo-places.tsv,64-bit key NEON,3.24,8.0,
+filter,tokyo-places.tsv,2 x 32-bit NEON,8.16,8.0,
+filter,tokyo-places.tsv,2 x 16-bit NEON,16.48,4.0,
+filter,tokyo-places.tsv,2 x 8-bit NEON,44.03,2.0,
+cover,tokyo-places.tsv,100 m,-1,1.5,38,14.91
+cover,tokyo-places.tsv,100 m,0,1.9,33,7.38
+cover,tokyo-places.tsv,100 m,1,2.9,34,3.61
+cover,tokyo-places.tsv,100 m,2,4.9,34,2.35
+cover,tokyo-places.tsv,100 m,3,9.3,37,1.74
+cover,tokyo-places.tsv,100 m,4,18.1,35,1.46
+cover,tokyo-places.tsv,100 m,5,36.9,41,1.33
+cover,tokyo-places.tsv,500 m,-1,1.5,456,11.70
+cover,tokyo-places.tsv,500 m,0,2.1,491,5.28
+cover,tokyo-places.tsv,500 m,1,3.5,509,2.90
+cover,tokyo-places.tsv,500 m,2,6.0,451,2.02
+cover,tokyo-places.tsv,500 m,3,11.4,492,1.62
+cover,tokyo-places.tsv,500 m,4,22.8,514,1.40
+cover,tokyo-places.tsv,500 m,5,45.9,487,1.28
+cover,tokyo-places.tsv,2000 m,-1,1.5,4637,9.44
+cover,tokyo-places.tsv,2000 m,0,2.0,4755,4.84
+cover,tokyo-places.tsv,2000 m,1,3.3,4399,3.09
+cover,tokyo-places.tsv,2000 m,2,6.0,4665,2.09
+cover,tokyo-places.tsv,2000 m,3,11.4,4406,1.63
+cover,tokyo-places.tsv,2000 m,4,22.9,4303,1.43
+cover,tokyo-places.tsv,2000 m,5,45.5,4902,1.31
+cover,tokyo-places.tsv,10000 m,-1,1.0,61334,1.88
+cover,tokyo-places.tsv,10000 m,0,1.1,59177,1.92
+cover,tokyo-places.tsv,10000 m,1,2.0,60893,1.80
+cover,tokyo-places.tsv,10000 m,2,3.1,58158,1.66
+cover,tokyo-places.tsv,10000 m,3,6.6,57831,1.48
+cover,tokyo-places.tsv,10000 m,4,13.2,59983,1.33
+cover,tokyo-places.tsv,10000 m,5,27.9,60295,1.24

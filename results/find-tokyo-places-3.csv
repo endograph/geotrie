@@ -1,0 +1,114 @@
+# tokyo-places, 115088 places, load at start 6.5
+# tokyo-places dense grid setting 0.5
+# tokyo-places hash grid setting 15
+# tokyo-places flat keys setting 2
+index,tokyo-places,3,GeoTrie,115088,14.16,4.9
+index,tokyo-places,3,GeoTrie frozen,115088,6.16,5.2
+index,tokyo-places,3,dense grid,115088,19.99,5.1
+index,tokyo-places,3,hash grid,115088,12.15,5.9
+index,tokyo-places,3,flat keys,115088,12.00,4.6
+index,tokyo-places,3,flat keys 4 cells untested,115088,12.00,4.6
+index,tokyo-places,3,packed R-tree,115088,13.07,8.0
+index,tokyo-places,3,full scan,115088,8.00,0.5
+index,tokyo-places,3,SQLite R-tree,115088,59.01,332.3
+index,tokyo-places,3,original on LevelDB,115088,20.99,89.0
+index,tokyo-places,3,LevelDB binary keys,115088,19.41,75.0
+find,tokyo-places,3,GeoTrie,place,50,1000,42,125,73.8,13.4,19.038,1.227,6.5
+find,tokyo-places,3,GeoTrie frozen,place,50,1000,42,125,73.8,13.4,19.038,1.227,6.5
+find,tokyo-places,3,dense grid,place,50,1000,167,1041,263.4,13.4,109.752,1.187,6.5
+find,tokyo-places,3,hash grid,place,50,1000,125,625,174.0,13.4,55.509,1.187,6.5
+find,tokyo-places,3,flat keys,place,50,1000,292,542,327.9,13.4,2.199,1.187,6.5
+find,tokyo-places,3,flat keys 4 cells untested,place,50,1000,166,375,176.1,13.4,6.539,6.539,6.5
+find,tokyo-places,3,packed R-tree,place,50,1000,83,208,119.8,13.4,4.324,1.187,6.5
+find,tokyo-places,3,full scan,place,50,200,12959,13417,13025.0,13.9,8300.613,1.188,6.5
+find,tokyo-places,3,SQLite R-tree,place,50,200,3916,10167,4089.8,13.9,,1.188,6.5
+find,tokyo-places,3,original on LevelDB,place,50,200,6792,63834,10390.4,13.9,14.985,14.985,6.5
+find,tokyo-places,3,LevelDB binary keys,place,50,200,3125,8417,3216.0,13.9,2.142,1.188,6.5
+find,tokyo-places,3,GeoTrie,place,200,1000,125,375,147.5,107.4,4.532,1.222,6.5
+find,tokyo-places,3,GeoTrie frozen,place,200,1000,125,334,143.5,107.4,4.532,1.222,6.5
+find,tokyo-places,3,dense grid,place,200,1000,375,3333,561.6,107.4,16.830,1.212,6.5
+find,tokyo-places,3,hash grid,place,200,1000,250,2125,372.5,107.4,8.935,1.212,6.5
+find,tokyo-places,3,flat keys,place,200,1000,458,1166,496.8,107.4,2.254,1.212,6.5
+find,tokyo-places,3,flat keys 4 cells untested,place,200,1000,208,583,244.3,107.4,6.376,6.376,6.5
+find,tokyo-places,3,packed R-tree,place,200,1000,167,500,213.0,107.4,2.007,1.212,6.5
+find,tokyo-places,3,full scan,place,200,200,13416,15792,13558.3,95.8,1201.963,1.215,6.5
+find,tokyo-places,3,SQLite R-tree,place,200,200,11291,70750,13392.1,95.8,,1.215,6.5
+find,tokyo-places,3,original on LevelDB,place,200,200,44125,407167,64404.4,95.8,14.710,14.710,6.5
+find,tokyo-places,3,LevelDB binary keys,place,200,200,7167,61875,9525.4,95.8,2.260,1.215,6.5
+find,tokyo-places,3,GeoTrie,place,500,1000,291,1000,330.9,502.6,2.448,1.202,6.5
+find,tokyo-places,3,GeoTrie frozen,place,500,1000,250,917,317.4,502.6,2.448,1.202,6.5
+find,tokyo-places,3,dense grid,place,500,1000,667,5208,1081.4,502.6,5.868,1.198,6.5
+find,tokyo-places,3,hash grid,place,500,1000,500,3625,775.1,502.6,3.805,1.198,6.5
+find,tokyo-places,3,flat keys,place,500,1000,792,2791,928.8,502.6,1.992,1.198,6.5
+find,tokyo-places,3,flat keys 4 cells untested,place,500,1000,333,1000,407.4,502.6,5.354,5.354,6.5
+find,tokyo-places,3,packed R-tree,place,500,1000,333,1166,411.0,502.6,1.505,1.198,6.5
+find,tokyo-places,3,full scan,place,500,200,14792,25125,15555.8,508.1,226.520,1.195,6.5
+find,tokyo-places,3,SQLite R-tree,place,500,200,39458,322709,56621.2,508.1,,1.195,6.5
+find,tokyo-places,3,original on LevelDB,place,500,200,85083,583250,125061.0,508.1,5.465,5.465,6.5
+find,tokyo-places,3,LevelDB binary keys,place,500,200,24875,188791,37255.6,508.1,1.986,1.195,6.5
+find,tokyo-places,3,GeoTrie,place,2000,1000,1416,3125,1481.7,4443.7,1.598,1.221,6.5
+find,tokyo-places,3,GeoTrie frozen,place,2000,1000,1250,2917,1417.1,4443.7,1.598,1.221,6.5
+find,tokyo-places,3,dense grid,place,2000,1000,2416,8500,2961.1,4443.7,2.179,1.220,6.5
+find,tokyo-places,3,hash grid,place,2000,1000,2041,6250,2377.5,4443.7,1.830,1.220,6.5
+find,tokyo-places,3,flat keys,place,2000,1000,3750,10292,4384.2,4443.7,2.102,1.220,6.5
+find,tokyo-places,3,flat keys 4 cells untested,place,2000,1000,1250,3292,1380.6,4443.7,5.420,5.420,6.5
+find,tokyo-places,3,packed R-tree,place,2000,1000,1375,3042,1501.4,4443.7,1.323,1.220,6.5
+find,tokyo-places,3,full scan,place,2000,200,29083,46958,28801.7,4343.4,26.497,1.239,6.5
+find,tokyo-places,3,SQLite R-tree,place,2000,200,400459,1441541,456005.6,4343.4,,1.239,6.5
+find,tokyo-places,3,original on LevelDB,place,2000,88,1109458,2600500,1136612.2,4760.3,5.504,5.504,6.5
+find,tokyo-places,3,LevelDB binary keys,place,2000,200,263875,812583,308316.9,4343.4,2.199,1.239,6.5
+find,tokyo-places,3,GeoTrie,place,10000,100,7000,8667,6452.1,60290.1,1.201,1.143,6.5
+find,tokyo-places,3,GeoTrie frozen,place,10000,100,6875,8625,6339.6,60290.1,1.201,1.143,6.5
+find,tokyo-places,3,dense grid,place,10000,100,8166,10584,7526.2,60290.1,1.247,1.143,6.5
+find,tokyo-places,3,hash grid,place,10000,100,11125,13375,10304.2,60290.1,1.209,1.143,6.5
+find,tokyo-places,3,flat keys,place,10000,100,40375,42042,36751.7,60290.1,1.606,1.143,6.5
+find,tokyo-places,3,flat keys 4 cells untested,place,10000,100,5416,6584,5445.8,60290.1,1.889,1.889,6.5
+find,tokyo-places,3,packed R-tree,place,10000,100,7167,9292,6770.0,60290.1,1.160,1.143,6.5
+find,tokyo-places,3,full scan,place,10000,100,35584,59791,37017.5,60290.1,1.909,1.143,6.5
+find,tokyo-places,3,SQLite R-tree,place,10000,18,6274250,7394666,5444803.2,57556.4,,1.174,6.5
+find,tokyo-places,3,original on LevelDB,place,10000,20,5045500,5152334,5052933.3,60328.0,1.908,1.908,6.5
+find,tokyo-places,3,LevelDB binary keys,place,10000,32,3349250,3560208,3099407.6,60487.9,1.634,1.153,6.5
+find,tokyo-places,3,GeoTrie,anywhere,500,1000,0,41,13.2,0.0,,0.000,6.5
+find,tokyo-places,3,GeoTrie frozen,anywhere,500,1000,0,0,13.1,0.0,,0.000,6.5
+find,tokyo-places,3,dense grid,anywhere,500,1000,0,41,5.7,0.0,222.000,0.000,6.5
+find,tokyo-places,3,hash grid,anywhere,500,1000,0,41,30.8,0.0,,0.000,6.5
+find,tokyo-places,3,flat keys,anywhere,500,1000,125,208,145.6,0.0,,0.000,6.5
+find,tokyo-places,3,flat keys 4 cells untested,anywhere,500,1000,41,83,49.1,0.0,,0.000,6.5
+find,tokyo-places,3,packed R-tree,anywhere,500,1000,0,42,22.4,0.0,6464.000,0.000,6.5
+find,tokyo-places,3,full scan,anywhere,500,200,13250,13959,13714.6,0.0,23017600.000,0.000,6.5
+find,tokyo-places,3,SQLite R-tree,anywhere,500,200,1292,2209,1338.3,0.0,,0.000,6.5
+find,tokyo-places,3,original on LevelDB,anywhere,500,200,792,2167,870.2,0.0,,0.000,6.5
+find,tokyo-places,3,LevelDB binary keys,anywhere,500,200,1167,3083,1140.8,0.0,,0.000,6.5
+find,tokyo-places,3,GeoTrie,anywhere,5000,1000,0,41,14.7,0.0,1665.000,1.000,6.5
+find,tokyo-places,3,GeoTrie frozen,anywhere,5000,1000,0,41,14.6,0.0,1665.000,1.000,6.5
+find,tokyo-places,3,dense grid,anywhere,5000,1000,0,42,16.9,0.0,269.000,1.000,6.5
+find,tokyo-places,3,hash grid,anywhere,5000,1000,666,833,701.5,0.0,105.000,1.000,6.5
+find,tokyo-places,3,flat keys,anywhere,5000,1000,83,166,95.6,0.0,2516.000,1.000,6.5
+find,tokyo-places,3,flat keys 4 cells untested,anywhere,5000,1000,41,125,46.2,0.0,90489.000,90489.000,6.5
+find,tokyo-places,3,packed R-tree,anywhere,5000,1000,0,42,22.4,0.0,6928.000,1.000,6.5
+find,tokyo-places,3,full scan,anywhere,5000,200,13208,13708,13526.2,0.0,23017600.000,0.000,6.5
+find,tokyo-places,3,SQLite R-tree,anywhere,5000,200,1250,1708,1308.3,0.0,,0.000,6.5
+find,tokyo-places,3,original on LevelDB,anywhere,5000,200,750,1375,1119.2,0.0,1412.000,1412.000,6.5
+find,tokyo-places,3,LevelDB binary keys,anywhere,5000,200,1000,1500,1183.5,0.0,1264.000,0.000,6.5
+find,tokyo-places,3,GeoTrie,parallel,100,100,1125,3709,1098.3,726.5,5.759,1.019,6.5
+find,tokyo-places,3,GeoTrie frozen,parallel,100,100,1125,3458,1140.8,726.5,5.759,1.019,6.5
+find,tokyo-places,3,dense grid,parallel,100,100,4416,10333,4005.0,726.5,16.911,1.000,6.5
+find,tokyo-places,3,hash grid,parallel,100,100,4958,12583,4747.9,726.5,12.623,1.000,6.5
+find,tokyo-places,3,flat keys,parallel,100,100,42917,44459,43105.4,726.5,158.421,1.000,6.5
+find,tokyo-places,3,flat keys 4 cells untested,parallel,100,100,5834,9625,6051.2,726.5,158.421,158.421,6.5
+find,tokyo-places,3,packed R-tree,parallel,100,100,1666,6416,1536.2,726.5,2.598,1.000,6.5
+find,tokyo-places,3,full scan,parallel,100,100,18166,23250,18347.5,726.5,158.421,1.000,6.5
+find,tokyo-places,3,SQLite R-tree,parallel,100,100,84125,186666,86772.5,726.5,,1.000,6.5
+find,tokyo-places,3,original on LevelDB,parallel,100,20,5099000,5233458,5053754.2,676.8,170.047,170.047,6.5
+find,tokyo-places,3,LevelDB binary keys,parallel,100,28,3655833,3914000,3642113.1,640.6,179.655,1.000,6.5
+find,tokyo-places,3,GeoTrie,meridian,100,100,1792,3500,1787.9,491.0,13.224,1.049,6.1
+find,tokyo-places,3,GeoTrie frozen,meridian,100,100,1750,3292,1666.7,491.0,13.224,1.049,6.1
+find,tokyo-places,3,dense grid,meridian,100,100,3916,8500,3450.4,491.0,19.841,1.000,6.1
+find,tokyo-places,3,hash grid,meridian,100,100,4458,8167,3976.2,491.0,12.414,1.000,6.1
+find,tokyo-places,3,flat keys,meridian,100,100,42875,43208,43051.7,491.0,234.395,1.000,6.1
+find,tokyo-places,3,flat keys 4 cells untested,meridian,100,100,5459,8125,5443.8,491.0,234.395,234.395,6.1
+find,tokyo-places,3,packed R-tree,meridian,100,100,2000,4208,1825.4,491.0,4.077,1.000,6.1
+find,tokyo-places,3,full scan,meridian,100,100,17041,20375,16693.3,491.0,234.395,1.000,6.1
+find,tokyo-places,3,SQLite R-tree,meridian,100,100,90542,155458,84416.2,491.0,,1.000,6.1
+find,tokyo-places,3,original on LevelDB,meridian,100,20,5114291,5145209,5000808.3,402.6,285.826,285.826,6.1
+find,tokyo-places,3,LevelDB binary keys,meridian,100,27,3640291,3830042,3613061.7,443.5,259.489,1.000,6.1
