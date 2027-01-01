@@ -23,7 +23,7 @@
 </div>
 <div class="instrument">
 <div class="planet">
-<canvas tabindex="0" role="button" aria-haspopup="dialog" aria-label="Play the explainer video"></canvas>
+<canvas role="img" aria-label="Earth, cut into cells along a single winding line"></canvas>
 </div>
 <div class="controls">
 <div class="transport">
@@ -35,7 +35,6 @@
 <button id="less" aria-label="Decrease resolution">−</button>
 <output id="grid" aria-label="Grid resolution"></output>
 <button id="more" aria-label="Increase resolution">+</button>
-<button id="cinema" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3l11 7-11 7Z"/></svg>Play video</button>
 </div>
 <div class="hint">
 <span>Drag to spin · Hover or hold to refine</span>
@@ -50,13 +49,6 @@
 </aside>
 </div>
 </header>
-<dialog id="theater" aria-label="Explainer video">
-  <div class="screen">
-    <button id="exit-cinema">← Back</button>
-    <video src="geotrie.mp4" poster="poster.jpg" preload="none" controls playsinline></video>
-  </div>
-</dialog>
-<script src="cinema.js"></script>
 <script src="volcanoes.js"></script>
 <script src="earth-strip.js"></script>
 <script src="hero.js"></script>
@@ -78,6 +70,10 @@
 </tbody></table>
 </div><footer><b>GeoTrie found everything within 500 m in less than half nanoflann’s time.</b><br>Amber marks the lowest number in each row. “Rough” may include places just outside the circle. The other searches are exact.</footer>
 <a class="notes" href="#limits">Test conditions and limits ↓</a>
+</section>
+<section id="video"><h2>Watch a search</h2>
+<p class="lead">The whole idea in 76 seconds</p>
+<video src="geotrie.mp4" poster="poster.jpg" width="1920" height="1080" preload="metadata" controls playsinline aria-label="Explainer video: how GeoTrie sorts places, cuts them into blocks and searches them"></video>
 </section>
 <section id="method"><h2>How it works</h2>
 <p class="lead">Keep neighbors together, and most of the map can be skipped.</p>

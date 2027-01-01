@@ -474,14 +474,6 @@ function earthStrip(canvas, onReady, locationEstimate) {
     settling=true
     timer=setTimeout(sample,100)
   }
-  const theater=document.getElementById('theater')
-  function activate() {
-    document.getElementById('cinema').click()
-  }
-  theater.addEventListener('close',()=>{
-    lastFrame=performance.now()
-    request()
-  })
   // The pointer traces a virtual trackball. Rotating the camera basis
   // in screen space lets an off-center swipe roll the globe as well.
   function rotate({x,y,z},angle) {
@@ -575,7 +567,7 @@ function earthStrip(canvas, onReady, locationEstimate) {
     inertia=null
     const r=canvas.getBoundingClientRect()
     down={id:e.pointerId,mouse:e.pointerType==='mouse',
-          x:e.clientX,y:e.clientY,time:e.timeStamp,last:e.timeStamp,samples:[],
+          x:e.clientX,y:e.clientY,last:e.timeStamp,samples:[],
           cx:r.left+r.width/2,cy:r.top+r.height/2,radius:r.width*.41}
     canvas.setPointerCapture(e.pointerId)
   })
@@ -601,28 +593,18 @@ function earthStrip(canvas, onReady, locationEstimate) {
     cancelDrag()
     if (gesture.dragging) {
       fling(gesture,e)
-    } else if (e.type==='pointerup' && !gesture.dragging && e.timeStamp-gesture.time<350 &&
-               Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<=7) {
-      leave()
-      activate()
     } else if (e.pointerType!=='mouse') leave()
   }
   canvas.addEventListener('pointerup',release)
   canvas.addEventListener('lostpointercapture',release)
   canvas.addEventListener('pointercancel',cancelDrag)
   window.addEventListener('blur',cancelDrag)
-  canvas.addEventListener('keydown',e=>{
-    if (!e.repeat && (e.key==='Enter' || e.key===' ')) {
-      e.preventDefault()
-      activate()
-    }
-  })
   for (const event of ['pointerleave','pointercancel']) {
     canvas.addEventListener(event,leave)
   }
   window.addEventListener('blur',leave)
   window.addEventListener('keydown',e=>{
-    if (theater.open || e.key.toLowerCase()!=='v' || e.repeat || e.altKey || e.ctrlKey || e.metaKey ||
+    if (e.key.toLowerCase()!=='v' || e.repeat || e.altKey || e.ctrlKey || e.metaKey ||
         e.defaultPrevented || e.target.isContentEditable || e.target.matches?.('input,textarea,select') || !visible) return
     eruptions.trigger()
     request()
@@ -633,7 +615,7 @@ function earthStrip(canvas, onReady, locationEstimate) {
   }
   function draw() {
     frame=0
-    if (!visible || document.hidden || theater.open) return
+    if (!visible || document.hidden) return
     const width=canvas.clientWidth, height=canvas.clientHeight
     if (!width || !height) return
     const size=Math.round(width*Math.min(devicePixelRatio,2))

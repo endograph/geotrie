@@ -153,23 +153,4 @@ header .planet canvas.dragging {cursor:grabbing}
 }
 .volcano-info button:hover,.volcano-line a:hover {color:white}
 
-#cinema {
-  display:flex;align-items:center;gap:5px;width:auto;height:32px;
-  margin-left:8px;padding:0 13px 0 9px;white-space:nowrap;border:1px solid #9a6538;
-  border-radius:18px;background:#20150e;font:500 14px var(--sans)
-}
-#cinema svg {width:14px;height:14px;fill:currentColor}
-#cinema:hover,#cinema:focus-visible {background:var(--amber);color:#171008}
-body:has(#theater[open]) {overflow:hidden}
-#theater {
-  width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;
-  margin:0;background:#03060d;color:var(--paper)
-}
-.screen {height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;padding:16px clamp(0px,2vw,28px) 20px}
-.screen video {width:100%;height:100%;object-fit:contain;outline:none}
-#exit-cinema {
-  justify-self:start;margin-left:12px;height:36px;
-  background:#090e18db;color:var(--amber);font:500 14px var(--sans);
-  border:1px solid #ffbf6866;border-radius:22px;padding:0 14px;cursor:pointer
-}
-#exit-cinema:hover {border-color:var(--amber)}
+video {display:block;width:100%;height:auto;margin-top:28px;border:1px solid var(--line);border-radius:6px}
