@@ -26,3 +26,38 @@ at a time for shared-host fairness. Parent handles larger serial trials.
 Only write inside gen4/NAME including scratch. Ignore build products. No git
 writes, delegation or downloads. Deliver source, tests, README with methodology,
 limitations, memory and build cost, and honest measured comparison.
+
+## Shared driver
+
+Run from repository root. The runner pins the Generation 2 nanoflann header.
+Use NAME=baseline for controls only or NAME=scan for a small exhaustive check.
+
+```sh
+sh arena/gen4/run.sh scan 256 42 roads > /tmp/g4-check.csv
+python3 arena/gen4/score.py /tmp/g4-check.csv
+# Parent only, after all three entries are ready
+sh arena/gen4/series.sh arena/gen4/results-81073 81073
+```
+
+The serial suite rotates engine order at 1M, 3M and 10M. Each process
+shuffles four control leaf sizes and the entry. The stream interleaves
+unbounded nearest, bounded nearest, and bounded searches for a common
+term (about 25%), local longitude band, rare term (about 1/4096), and
+absent term. Roads add unbounded off-strip origins. Finite chord radii
+span 1e-6 to 1 logarithmically. Each class has 2,000 untimed and 10,000
+timed calls. A zero clock reading makes that speedup unresolved.
+
+The unfiltered control uses one nanoflann tree over caller points. The
+filtered control uses a token dictionary and one additional tree per
+distinct token over copied points. Build and memory cover both. Reported
+control bytes approximate tree pools, index arrays, point capacities,
+partition objects, keys and buckets, excluding allocator and hash node
+overhead. Caller inputs cost 32 bytes per point plus 48 bytes of token
+views and shared string storage on arm64. All engines receive identical
+inputs. This synthetic workload does not measure fuzzy or multiword search.
+
+Reference answers use the 16-leaf control, with exhaustive scans on sampled
+queries and disagreements. The separate edge gate always uses exhaustive
+answers. The synthetic timing corpus uses continuous random coordinates.
+Nanoflann does not guarantee the agreed ID tie-break, so deliberate ties
+are tested outside the timed corpus. Control labels refer to leaf capacity.
