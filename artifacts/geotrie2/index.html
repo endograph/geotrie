@@ -95,7 +95,8 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 </section>
 <section><h2>How fine can the grid get?</h2>
 <p class="lead">The method has no fixed minimum cell size.</p>
-<p>Each extra bit per axis halves the grid spacing. With enough bits, the grid can go from miles to inches and beyond. A later GeoTrie2 prototype uses 32 bits per axis for <b>millimeter-scale spacing</b>. That’s grid resolution. Real-world accuracy still depends on the source coordinates.</p>
+<p>Each extra bit per axis halves the grid spacing. A later GeoTrie2 prototype uses 32 bits per axis to resolve positions just millimeters apart.</p>
+<p style="margin-top:10px"><b>Millimeter spacing doesn’t guarantee millimeter distance accuracy.</b> GeoTrie2 models Earth as a sphere. Even with perfect coordinates, a distance along that sphere can differ from one calculated on a more realistic ellipsoid. The source coordinates add their own uncertainty.</p>
 </section>
 <section><h2>Inside the tree prototype</h2>
 <p class="lead">How a search for the ten nearest cafés works</p>
@@ -111,8 +112,8 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <ol start="5">
 <li><p><b>Skip branches without coffee.</b> Check the mask before reading any places. For a rarer term, jump straight to its own list or tree.</p></li>
 <li><p><b>Visit promising boxes first.</b> Use vector instructions (SIMD) to compare distance bounds across 16 child boxes. Track the remaining choices at each level instead of maintaining a global priority queue.</p></li>
-<li><p><b>Cut down the shortlist.</b> Straight-line distance through the sphere gives the same ordering as surface distance. Discard points that can’t make the top ten before sorting.</p></li>
-<li><p><b>Resolve close calls.</b> Each estimate includes a rounding allowance. When the possible distance ranges overlap, use the original coordinates and the haversine formula to settle the order.</p></li>
+<li><p><b>Cut down the shortlist.</b> Rank places by squared chord distance, the squared length of a straight line through the sphere. It gives the same order as surface distance without a square root.</p></li>
+<li><p><b>Resolve close calls.</b> If rounding could change the order or put a place across the search radius, the tree uses the original coordinates and the Haversine formula to calculate surface distance on the sphere.</p></li>
 </ol></div>
 </div>
 <p class="evidence"><b>What made the biggest difference?</b> In a separate million-point city test, shortlisting, integer sorting and simpler tree traversal cut median search time from 1,458 to 583 ns. Turning off explicit SIMD raised it to 709 ns.</p>
