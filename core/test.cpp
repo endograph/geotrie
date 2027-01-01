@@ -18,7 +18,7 @@ template <int D> size_t trial(std::mt19937_64& r, int round) {
     for (int i = 0; i < 60; i++) {
         Point<D> q = n && i % 3 == 0 ? p[r() % n] : make(); if (i == 1) for (auto& v : q) v += 1e4 * scale; if (i == 2) for (auto& v : q) v += 1e9 * scale;
         double edge = n ? dist2<D>(q, p[r() % n]) : 1;
-        for (double r2 : {double(INFINITY), 0., edge, std::nextafter(edge, 0.), scale * scale * .01}) {
+        for (double r2 : {double(INFINITY), 0., edge, std::nextafter(edge, 0.), scale * scale * .01, -1., double(NAN)}) {
             Top want; for (size_t j = 0; j < n; j++) { double d = dist2<D>(q, p[j]); if (d <= r2) want.add({d, u32(j)}); }
             u32 out[10]; size_t got = t.search(q, out, r2); bool ok = got == size_t(want.n); for (size_t j = 0; ok && j < got; j++) ok = out[j] == want.h[j].id;
             if (!ok) { printf("MISMATCH D=%d n=%zu shape=%d scale=%g shift=%g query=%d r2=%g\n", D, n, shape, scale, shift, i, r2); exit(1); }
@@ -49,7 +49,7 @@ template <int D> size_t labeled(std::mt19937_64& r, int round) {
     for (int i = 0; i < 60; i++) {
         Point<D> q = i % 3 ? make() : p[r() % n]; if (i == 1) for (auto& v : q) v += 1e9 * scale;
         u32 label = i % 2 ? u32(r() % 5) : u32(r() % (8 + n / 9)); if (i == 2) label = ~0u;
-        for (double r2 : {double(INFINITY), 0., dist2<D>(q, p[r() % n]), scale * scale * .05}) {
+        for (double r2 : {double(INFINITY), 0., dist2<D>(q, p[r() % n]), scale * scale * .05, double(NAN)}) {
             Top want; for (size_t j = 0; j < n; j++) if (std::find(labels.begin() + start[j], labels.begin() + start[j + 1], label) != labels.begin() + start[j + 1]) { double d = dist2<D>(q, p[j]); if (d <= r2) want.add({d, u32(j)}); }
             u32 out[10]; size_t got = t.searchLabel(q, label, out, r2); bool ok = got == size_t(want.n); for (size_t j = 0; ok && j < got; j++) ok = out[j] == want.h[j].id;
             if (!ok) { printf("LABEL MISMATCH D=%d n=%zu round=%d label=%u query=%d r2=%g\n", D, n, round, label, i, r2); exit(1); }

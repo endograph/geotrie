@@ -326,6 +326,8 @@ public:
     }
     CORE_INLINE Point<D> place(const Point<D>& p) const { Point<D> s; for (int a = 0; a < D; a++) s[a] = (p[a] - center[a]) * scale; return s; }
     size_t bytes() const { return sizeof *this + nodes.capacity() * sizeof(Node) + leaves.capacity() * sizeof(Leaf) + sets.capacity() * sizeof(Set) + lists.capacity() * 4 + masks.capacity() * 2; }
+    // Every row once, neighbors mostly close together.
+    vector<u32> order() const { vector<u32> o; o.reserve(n); for (u32 i = all.leaf; i < all.leaf + all.leaves; i++) o.insert(o.end(), leaves[i].id, leaves[i].id + leaves[i].count); return o; }
     // Up to ten rows with dist2 <= r2, in (dist2, row) order. Returns how many.
     size_t search(const Point<D>& q, u32 out[10], double r2 = INFINITY) const { return find(all, Any{}, q, out, r2); }
     // The same among rows with this label. None if no row has it.
@@ -343,6 +345,7 @@ public:
     }
 private:
     template <class Filter> CORE_INLINE size_t find(const Root& root, const Filter& filter, const Point<D>& q, u32* out, double r2) const {
+        if (!(r2 >= 0)) return 0; // negative or NaN
         Point<D> s = place(q); double far = 0; for (double v : s) { if (v != v) throw std::invalid_argument("query is NaN"); far = std::max(far, std::fabs(v)); }
         if (!(far < 0x1p20)) return sweep(root, filter, q, r2, out);
         double r = r2 * (scale * scale); Found f; f.radius = r < 1e30 ? std::nextafter(float(r), INFINITY) : INFINITY; f.limit = f.radius;
