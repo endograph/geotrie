@@ -36,6 +36,16 @@ int main(int argc,char** argv) {
             search[i]->mutable_options()->set_max_results(10);
         } else trees[i]=make_unique<Tree>(3,data[i],nanoflann::KDTreeSingleIndexAdaptorParams(16));
     }
+    if (argc>2 && string(argv[2])=="size") {
+        size_t bytes=0;
+        for(int i=0;i<3;++i) {
+            if(s2) bytes+=index[i].SpaceUsed();
+            else bytes+=trees[i]->usedMemory(*trees[i])+sizeof(Tree)
+                     +data[i].points.capacity()*sizeof(S2Point)+data[i].ids.capacity()*sizeof(int);
+        }
+        cout<<bytes<<endl;
+        return 0;
+    }
     while(cin>>a>>b>>k>>r>>t) {
         auto p=S2LatLng::FromDegrees(a,b).ToPoint();
         int i=group(t);

@@ -69,3 +69,22 @@ Before refinement Lucene differed on 2 and Redis on 15. Hardware Opus led
 on nearest and coffee. nanoflann won on shopab. A useful next test is to
 replace the small-token scan with an optional compact k-d tree, measuring
 the crossover in latency and bytes against posting count.
+
+## Four-way artifact trial
+
+From the repo root, build both Docker images as above and in the PostGIS
+pilot, then run `sh arena/refs/four.sh > arena/results/four.json`. The
+[recorded run](../results/four.json) uses the full 100K date-line workload
+with seed 752031, 32 origins, three top-ten request types, three warm-ups
+and ten measured passes. Each engine receives the same shuffled sequence.
+Each sample spans writing a request through a pipe to parsing all ten IDs.
+The arrays are p50, p95 and p99 in microseconds. Every ordered result
+is checked against the exhaustive oracle outside the timer.
+
+Clients run in the reference container. PostGIS uses prepared queries via
+psql and a Unix socket to a disposable database with networking disabled.
+Hardware Opus reports file size, PostgreSQL reports total relation size,
+S2 reports SpaceUsed and nanoflann counts the trees and point/ID capacity.
+The in-memory adapters maintain separate indexes for both measured terms.
+These are distinct storage models and include neither complete process
+memory nor database installation costs.
