@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030609">
+<title>GeoTrie2 · Neon Hero Riffs</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #030609;
+    --amber: #ffbd6b;
+    --paper: #f8f4ec;
+    --line: #283039;
+    --serif: "Bodoni 72", Didot, "Times New Roman", serif;
+    --mono: Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: #b8c2ce;
+    font: 15px/1.5 system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 36px;
+  }
+  main {
+    width: min(960px, 100%);
+    display: grid;
+    grid-template-columns: 1fr minmax(280px, 520px);
+    gap: 32px;
+    align-items: center;
+  }
+  .label {
+    font: 12px/1.5 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    color: var(--amber);
+  }
+  .label::before {
+    content: "";
+    display: inline-block;
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+    vertical-align: middle;
+    margin-right: 12px;
+  }
+  h1 {
+    margin: 12px 0 14px;
+    font: normal clamp(46px, 7vw, 84px)/0.98 var(--serif);
+    letter-spacing: -.05em;
+    color: var(--paper);
+  }
+  h1 em { font-style: normal; color: var(--amber); }
+  .lead {
+    margin: 0 0 22px;
+    font: clamp(17px, 2vw, 22px)/1.3 var(--serif);
+    color: var(--paper);
+  }
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .row-head {
+    display: flex;
+    justify-content: space-between;
+    font: 12px var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: #93a5b7;
+  }
+  .row-head b { color: var(--amber); font-weight: 500; }
+  .modes, .orders {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    appearance: none;
+    background: #0c141c;
+    color: #b8c2ce;
+    border: 1px solid var(--line);
+    padding: 8px 12px;
+    font: 12px var(--mono);
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  button:hover { border-color: var(--amber); color: var(--paper); }
+  button.active {
+    background: #17120e;
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  .phase-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+  .hint {
+    font: 12px/1.5 var(--mono);
+    color: #8ca1b2;
+    border-left: 1px solid var(--amber);
+    padding-left: 12px;
+    margin: 4px 0 0;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  @media (max-width: 780px) {
+    main { grid-template-columns: 1fr; }
+    .stage { order: -1; max-width: 480px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <div class="label">Neon Hero Riffs</div>
+    <h1>GeoTrie<em>2</em></h1>
+    <p class="lead">Earth unfurls into a real Hilbert curve. Grab and pull any strand.</p>
+    <div class="controls">
+      <div class="row">
+        <div class="row-head"><span>Riff Mode</span><b id="modeDesc">Stratum Filament</b></div>
+        <div class="modes" id="modeBtns">
+          <button type="button" data-mode="stratum" class="active">01 · Stratum Filament</button>
+          <button type="button" data-mode="jelly">02 · Amber Jelly</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-head"><span>Phase (Globe → Flat)</span><b id="phaseVal">0.00</b></div>
+        <div class="phase-bar">
+          <input id="phaseSlider" type="range" min="0" max="1" step="0.001" value="0">
+          <button type="button" id="playBtn">Unfurl ▶</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-head"><span>Hilbert Order</span><b id="orderVal">4 (16×16 · 256)</b></div>
+        <div class="orders" id="orderBtns">
+          <button type="button" data-order="2">2</button>
+          <button type="button" data-order="3">3</button>
+          <button type="button" data-order="4" class="active">4</button>
+          <button type="button" data-order="5">5</button>
+          <button type="button" data-order="6">6</button>
+        </div>
+      </div>
+
+      <p class="hint">Drag any strand like rubber or jelly and release to twang. Works at any phase or order (2–6).</p>
+    </div>
+  </section>
+
+  <div class="stage">
+    <canvas id="hero"></canvas>
+  </div>
+</main>
+
+<script src="../../artifacts/geotrie2/neon.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById('hero');
+  var phaseSlider = document.getElementById('phaseSlider');
+  var phaseVal = document.getElementById('phaseVal');
+  var orderVal = document.getElementById('orderVal');
+  var modeDesc = document.getElementById('modeDesc');
+  var playBtn = document.getElementById('playBtn');
+  var modeBtns = Array.prototype.slice.call(document.querySelectorAll('#modeBtns button'));
+  var orderBtns = Array.prototype.slice.call(document.querySelectorAll('#orderBtns button'));
+
+  var currentMode = 'stratum';
+  var currentOrder = 4;
+  var currentPhase = 0;
+  var playing = false;
+  var playDir = 1;
+  var lastTime = 0;
+  var instance = null;
+
+  function mount(mode) {
+    if (instance) instance.destroy();
+    currentMode = mode;
+    instance = window.neon(canvas, mode);
+    instance.setOrder(currentOrder);
+    instance.setPhase(currentPhase);
+    var meta = (window.neon.modes || []).filter(function (m) { return m.id === mode; })[0];
+    modeDesc.textContent = meta ? meta.name : mode;
+    modeBtns.forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+    });
+  }
+
+  function updateOrder(n) {
+    currentOrder = n;
+    var side = 1 << n;
+    orderVal.textContent = n + ' (' + side + '×' + side + ' · ' + (side * side) + ')';
+    orderBtns.forEach(function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-order')) === n);
+    });
+    if (instance) instance.setOrder(n);
+  }
+
+  function updatePhase(f) {
+    currentPhase = Math.max(0, Math.min(1, f));
+    phaseSlider.value = currentPhase.toFixed(3);
+    phaseVal.textContent = currentPhase.toFixed(2);
+    if (instance) instance.setPhase(currentPhase);
+  }
+
+  modeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      mount(btn.getAttribute('data-mode'));
+    });
+  });
+
+  orderBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      updateOrder(Number(btn.getAttribute('data-order')));
+    });
+  });
+
+  phaseSlider.addEventListener('input', function () {
+    playing = false;
+    playBtn.textContent = 'Unfurl ▶';
+    updatePhase(parseFloat(phaseSlider.value));
+  });
+
+  playBtn.addEventListener('click', function () {
+    playing = !playing;
+    if (playing) {
+      if (currentPhase >= 0.99) playDir = -1;
+      else if (currentPhase <= 0.01) playDir = 1;
+      playBtn.textContent = 'Pause ❚❚';
+      lastTime = performance.now();
+    } else {
+      playBtn.textContent = 'Unfurl ▶';
+    }
+  });
+
+  function tick(ts) {
+    if (playing) {
+      var dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+      var next = currentPhase + playDir * dt * 0.32;
+      if (next >= 1) { next = 1; playDir = -1; }
+      else if (next <= 0) { next = 0; playDir = 1; }
+      updatePhase(next);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  mount('stratum');
+  updateOrder(4);
+  updatePhase(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
