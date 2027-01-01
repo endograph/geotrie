@@ -1,0 +1,37 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astra · Earth on a thread</title>
+<style>
+body{background:#030609;color:#ffbd6b;text-align:center;font:14px monospace}
+canvas{width:min(44vw,560px);aspect-ratio:1;display:block}
+main{display:flex;justify-content:center;gap:2vw}
+input{accent-color:#ffbd6b;vertical-align:middle}button{background:none;color:inherit;border:1px solid;padding:10px}
+@media(max-width:650px){main{display:block}canvas{width:85vw;margin:auto}}
+</style>
+<main>
+<div><canvas></canvas>01 · Atlas</div>
+<div><canvas></canvas>02 · Spring</div>
+</main>
+<p>Pull a strand and let go.</p>
+<label>Order <input id="order" type="range" min="2" max="6" value="4"></label>
+<label>Unroll <input id="phase" value="0" type="range" max="100"></label>
+<button id="play">Pause</button>
+<script src="../../artifacts/geotrie2/astra.js"></script>
+<script>
+const toys = [...document.querySelectorAll('canvas')].map((c,i)=>astra(c,i));
+let running=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+function toggle(active) {running=active;toys.forEach(t=>t.setPlaying(active));play.textContent=active?'Pause':'Loop'}
+order.oninput=()=>toys.forEach(t=>t.setOrder(+order.value));
+phase.oninput=()=>{toggle(false);toys.forEach(t=>t.setPhase(phase.value/100))};
+play.onclick=()=>toggle(!running);
+toggle(running);
+function loop(t){
+ if(running){
+   const f=Math.min(1,Math.max(0,.5-.68*Math.cos(t/1900)));
+   phase.value=f*100;
+   toys.forEach(toy=>toy.setPhase(f));
+ }
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
