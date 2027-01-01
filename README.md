@@ -9,6 +9,10 @@ decode it offline, find the nearest ten coffee shops, and explain why it stopped
 searching. A new station across town can change tomorrow's search index without
 changing the meaning of the code you sent today.
 
+**Current work** is split in two. [Earth](earth/MISSION.md) pursues real places.
+[Space](space/MISSION.md) is the general form, for any low-dimensional
+coordinates. They share [one tree](core/README.md) and a gate that protects both.
+
 This is a research repo. The first two experiments run on stock Python 3.10+.
 
 ```sh
