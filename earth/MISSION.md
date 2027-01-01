@@ -1,6 +1,6 @@
 # Earth · nearby search for real places
 
-This is GeoTrie2, the flagship. Given a place on Earth, find the nearest ten, or the
+This is GeoCell, the flagship. Given a place on Earth, find the nearest ten, or the
 nearest ten coffee shops, exactly, from one offline file. Everything here may
 assume points on a sphere. That assumption is the advantage, so use it.
 

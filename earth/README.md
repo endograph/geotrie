@@ -1,4 +1,4 @@
-# Earth's index
+# GeoCell · Earth's index
 
 `places.h` finds the exact nearest ten places, optionally with one label and within a
 radius. [Mission and results](MISSION.md).

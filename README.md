@@ -1,8 +1,37 @@
-# geotrie2
+# GeoCell
 
-[Landing page and explainer](https://rt2zz.github.io/geotrie2/) · [Site source](artifacts/geotrie2/index.html)
+The exact ten nearest places on Earth, usually in one lookup. In memory, arm64 only.
+GeoCell cuts the globe into cells and stores, for each one, every place that could be among
+the ten nearest to any spot inside it.
 
-[Generation 1 results](arena/GENERATION1.md) · All 18 entries passed both 100,000-point trials.
+```cpp
+#include "earth/places.h"                            // build with -std=c++20 -ffp-contract=off
+std::vector<earth::Spot> spots = {earth::spot(35.68, 139.77), /* ... */};
+earth::Places places(spots.data(), spots.size());    // keep spots alive
+uint32_t rows[10];
+size_t n = places.search(earth::spot(35.69, 139.70), rows);  // nearest first
+```
+
+It also finds the nearest ten with a label, such as coffee, and stops at a radius if you give one.
+[How it works](earth/README.md) · [Goals and results](earth/MISSION.md)
+
+**GeoCell or [GeoTrie](https://github.com/endograph/geotrie)?** They are siblings. On 1,016,439 Tokyo streets:
+
+| | GeoCell | GeoTrie |
+|---|---|---|
+| Question | What are the ten nearest? | What is in this area? |
+| Ten nearest, p50 / p99 | **0.21 / 0.42 µs** | 0.54 / 1.7 µs, by widening a circle |
+| Everything in an area | No, it stops at ten | **Yes** |
+| Index bytes per place | 74 | **14** |
+| Build | 8 s | **0.04 s** |
+| Add or remove a place | Rebuild | **About 0.1 µs** |
+
+Measured with [GeoTrie's comparison script](https://github.com/endograph/geotrie/blob/main/versus.sh), medians of three runs.
+
+**About the name.** This project was called geotrie2 until January 2027. Older documents, results and the
+[first landing page](https://rt2zz.github.io/geotrie2/) ([source](artifacts/geotrie2/index.html)) still say so.
+
+## The research behind it
 
 Short codes where people are. Exact nearby search in one file.
 
@@ -15,7 +44,7 @@ changing the meaning of the code you sent today.
 [Space](space/MISSION.md) is the general form, for any low-dimensional
 coordinates. They share [one tree](core/README.md) and a gate that protects both.
 
-This is a research repo. The first two experiments run on stock Python 3.10+.
+This branch is a research repo. The first two experiments run on stock Python 3.10+.
 
 ```sh
 python3 -m unittest
@@ -24,9 +53,11 @@ python3 atlas.py
 ```
 
 [Design notes](DESIGN.md) compare Neon and Opus and describe what to build next.
-The [original geotrie](https://github.com/rt2zz/geotrie) used lexicographic order
+The [original geotrie](https://github.com/endograph/geotrie/tree/legacy) used lexicographic order
 in LevelDB for spatial lookup. Here the public code, storage order and query
 plan can evolve independently. There is no compatibility target.
+
+[Generation 1 results](arena/GENERATION1.md) · All 18 entries passed both 100,000-point trials.
 
 ## What the experiments say
 
@@ -98,7 +129,7 @@ noisy. Use repeated trials before drawing architectural conclusions.
 
 [Generation 2 results](arena/gen2/RESULTS.md) · [Generation 3 point and region experiments](arena/gen3/MISSION.md)
 
-## Publishing the explainer
+## Publishing the first landing page
 
 GitHub Pages serves the root of `gh-pages` in `rt2zz/geotrie2`. The local
 `pages` remote points there. After committing site edits, review the files
