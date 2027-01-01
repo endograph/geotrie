@@ -72,7 +72,7 @@ inline array<Cell,4> split(int x,int y,int w,Point q){
     sort(a.begin(),a.end(),[](auto a,auto b){return a.lower<b.lower;});
     return a;
 }
-struct Stats {int reads=0,hits=0,calls=0;};
+struct Stats {int reads=0,hits=0,calls=0;uint64_t candidates=0,visited=0;};
 struct Shard {
     int fd;
     Header h{};

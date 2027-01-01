@@ -122,8 +122,8 @@ struct Segment {
             }
             return data[pos-first];
         }
-        template<class F> void seek(F before){
-            size_t low=0,high=s?s->h.count:0;
+        template<class F> void seek(F before,size_t low=0,size_t high=SIZE_MAX){
+            if(high==SIZE_MAX)high=s?s->h.count:0;
             while(low<high){
                 pos=(low+high)/2;
                 if(before(get()))low=pos+1;
@@ -182,12 +182,13 @@ inline void merge(const string& temp,uint64_t epoch,const Segment* old,const Tab
 #include "tiers.h"
 #include "bounded.h"
 namespace paged {
+enum class Routing { Off, Cells };
 enum class Checkpoint { Flush, Consolidate };
 enum class Layout { Auto, Full, Tiered, Bounded };
 class Native {
     using Runs=native_detail::Runs;
     shared_ptr<const Runs> runs;
-    bool tiered=false,bounded=false;
+    bool tiered=false,bounded=false,routed=false;
     uint64_t outputBytes=0,flushes=0;
 
     using Table=native_detail::Table;
@@ -326,7 +327,7 @@ class Native {
 public:
     int baseCount=0;
     // The budget covers the snapshot page cache, two tables and merge sort scratch.
-    explicit Native(const string& pathName,int mib=8,Layout layout=Layout::Auto):
+    explicit Native(const string& pathName,int mib=8,Layout layout=Layout::Auto,Routing routing=Routing::Off):
         dir(openDirectory(pathName)),directory(dir,O_RDONLY){
         require(mib>=2 && mib<=128);
         require(flock(directory.fd,LOCK_EX|LOCK_NB)==0);
@@ -363,6 +364,9 @@ public:
             }
             fs::remove(journal(epoch));
         }
+        routed=routing==Routing::Cells;
+        if(routed && !bounded)throw invalid_argument("Cell routing requires the bounded layout");
+        if(routed)for(auto& r:*runs)r->indexCells(grid);
         if(tiered && !runs)runs=make_shared<Runs>();
         // An interrupted publication can leave unreferenced, generated run files.
         for(auto& f:fs::directory_iterator(dir)){
@@ -500,9 +504,19 @@ public:
                     if(!shadow(p.id))t.add(p);
                 };
                 if(snapshot)for(size_t r=0;r<snapshot->size();r++){
-                    Segment::Cursor<Point> stream(snapshot->at(r).get());
-                    stream.seek([&](Point p){return grid.key(p)<key;});
-                    while(stream.more()){
+                    auto& run=*snapshot->at(r);
+                    ++stats.candidates;
+                    size_t low=0,high=run.h.count;
+                    if(routed){
+                        auto& block=run.route[key/32];
+                        if(!(block.mask & (1u<<(key%32))))continue;
+                        low=block.first;
+                        high=run.route[key/32+1].first;
+                    }
+                    ++stats.visited;
+                    Segment::Cursor<Point> stream(&run);
+                    stream.seek([&](Point p){return grid.key(p)<key;},low,high);
+                    while(stream.pos<high){
                         Point p=stream.get();
                         if(grid.key(p)!=key)break;
                         if(!native_detail::shadowed(*snapshot,r,p.id))offer(p);

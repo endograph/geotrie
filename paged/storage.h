@@ -10,13 +10,14 @@ class Storage {
     unique_ptr<Mixed> sql;
     unique_ptr<Native> native;
 public:
-    explicit Storage(const string& dir,Backend backend=Backend::SQLite,int nativeMiB=8,Layout layout=Layout::Auto){
+    explicit Storage(const string& dir,Backend backend=Backend::SQLite,int nativeMiB=8,Layout layout=Layout::Auto,Routing routing=Routing::Off){
         if(backend==Backend::SQLite){
+            if(routing!=Routing::Off)throw invalid_argument("Cell routing requires the bounded layout");
             if(fs::exists(dir+"/native"))throw runtime_error("native store: select Native or copy to SQLite");
             sql=make_unique<Mixed>(dir);
         }else{
             if(fs::exists(dir+"/changes.db"))throw runtime_error("SQLite store: select SQLite or copy to Native");
-            native=make_unique<Native>(dir,nativeMiB,layout);
+            native=make_unique<Native>(dir,nativeMiB,layout,routing);
         }
     }
     void apply(span<const Point> batch){if(sql)sql->apply(batch);else native->apply(batch);}

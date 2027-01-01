@@ -7,3 +7,5 @@ clang++ -std=c++20 -O1 -g -pthread -Wall -Wextra -fsanitize=address,undefined -f
 "$d/test" "$d"
 mkdir "$d/bounded"
 BOUNDED=1 "$d/test" "$d/bounded"
+mkdir "$d/routed"
+BOUNDED=1 ROUTED=1 "$d/test" "$d/routed"

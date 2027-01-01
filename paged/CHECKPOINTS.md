@@ -66,3 +66,5 @@ The checker compares ranked results with prior layouts and checks file counts
 and byte accounting. Each run repeats final queries after reopening. Sanitizer
 tests include exiting immediately after two flushes, reopening without a
 journal, checking moved and deleted IDs, and consolidating twice.
+
+For the follow-up experiment see [routing across files](ROUTING.md).

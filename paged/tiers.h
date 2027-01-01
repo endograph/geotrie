@@ -21,6 +21,30 @@ struct Run : Segment {
     // Bounded layout keeps only low words, indexed by the high 16 bits.
     vector<uint16_t> lows;
     vector<uint32_t> starts;
+    // One immutable column of the routing index per run. The Runs snapshot
+    // shares unchanged columns across publications and pins them for readers.
+    struct Block {uint32_t mask=0,first=0;};
+    vector<Block> route;
+    void indexCells(Grid grid,const function<void()>& pause={}){
+        size_t blocks=4*grid.grid*grid.grid/32;
+        route.resize(blocks+1);
+        size_t next=0;
+        Point batch[4096];
+        for(size_t pos=0;pos<h.count;){
+            if(pause)pause();
+            size_t n=min<size_t>(size(batch),h.count-pos);
+            file.readAt(batch,n*sizeof(Point),offset<Point>(pos));
+            for(size_t i=0;i<n;i++){
+                int key=grid.key(batch[i]);
+                if(key<0)continue; // Tombstones still participate in ID shadowing.
+                size_t block=key/32;
+                while(next<=block)route[next++].first=pos+i;
+                route[block].mask|=1u<<(key%32);
+            }
+            pos+=n;
+        }
+        while(next<=blocks)route[next++].first=h.count;
+    }
     unsigned level;
     Run(const string& path,unsigned level,bool compact=false,const function<void()>& pause={}):Segment(path),level(level){
         if(!h.count)return;

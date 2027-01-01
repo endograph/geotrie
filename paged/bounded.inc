@@ -6,6 +6,7 @@ void commitPart(const string& tmp,uint64_t gen,unsigned level,const Runs& inputs
                 const function<void()>& pause={}){
     using namespace native_detail;
     auto fresh=make_shared<Run>(tmp,level,true,pause);
+    if(routed)fresh->indexCells(grid,pause);
     auto path=part(dir,gen,level);
     require(rename(tmp.c_str(),path.c_str())==0);
     directory.sync();

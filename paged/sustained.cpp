@@ -10,10 +10,11 @@ int main(int argc,char** argv){
     if(argc!=4)return 2;
     string dir=argv[1],mode=argv[2];
     require(!fs::exists(dir+"/native"));
-    bool split=mode=="split";
+    auto routing=mode=="routed"?Routing::Cells:Routing::Off;
+    bool split=mode=="split" || mode=="routed";
     require(split || mode=="bounded" || mode=="tiered" || mode=="full");
     auto db=make_unique<Native>(dir,8,(split || mode=="bounded")?Layout::Bounded:
-                                mode=="full"?Layout::Full:Layout::Tiered);
+                                mode=="full"?Layout::Full:Layout::Tiered,routing);
     require(gcd(db->baseCount,104729)==1);
     mt19937 rng(42);
     bool continuous=getenv("CONTINUOUS")!=nullptr;
@@ -43,6 +44,8 @@ int main(int argc,char** argv){
         auto m=db->metrics();
         if(mode=="bounded")fprintf(stderr,"interrupts=%llu\n",(unsigned long long)m.interrupts);
         auto hot=probe(*db,true),wide=probe(*db,false);
+        if(getenv("ROUTE_STATS"))fprintf(stderr,"%s,%s,%d,%llu,%llu\n",mode.c_str(),argv[3],g,
+            (unsigned long long)wide.candidates,(unsigned long long)wide.visited);
         sort(times.begin(),times.end());
         uint64_t bytes=m.stored;
         if(!split || g==48){
@@ -57,7 +60,7 @@ int main(int argc,char** argv){
         fflush(stdout);
         if(g==48){
             db.reset();
-            Native reopened(dir);
+            Native reopened(dir,8,Layout::Auto,routing);
             require(probe(reopened,true).hash==hot.hash && probe(reopened,false).hash==wide.hash);
         }
     }

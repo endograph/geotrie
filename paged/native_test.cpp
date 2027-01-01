@@ -5,6 +5,7 @@ using namespace paged;
 int main(int argc,char** argv){
     require(argc==2);
     bool bounded=getenv("BOUNDED")!=nullptr;
+    auto routing=getenv("ROUTED")?Routing::Cells:Routing::Off;
     string root=argv[1],src=root+"/source",dest=root+"/copy",back=root+"/return";
     fs::create_directory(src);
     build(src,4);
@@ -42,7 +43,7 @@ int main(int argc,char** argv){
     require(refused);
     mt19937 rng(42);
     {
-        Native db(dest,2);
+        Native db(dest,2,Layout::Auto,routing);
         for(Point p:live)if(p.x>=0 && p.id<50)check(db,p,0);
         check(db,live[n],0);
         for(int i=0;i<600;i++){
@@ -62,7 +63,7 @@ int main(int argc,char** argv){
     }
     // A committed batch survives process exit. An incomplete next header is ignored.
     auto pid=fork();require(pid>=0);
-    if(!pid){Native db(dest,2);db.apply(rows);_exit(0);}
+    if(!pid){Native db(dest,2,Layout::Auto,routing);db.apply(rows);_exit(0);}
     int status;
     require(waitpid(pid,&status,0)==pid && status==0);note(rows);
     // Model a crash during the merge: both the frozen and newer logs survive.
@@ -87,7 +88,7 @@ int main(int argc,char** argv){
         log.sync();note(second);
     }
     {
-        Native db(dest,2);
+        Native db(dest,2,Layout::Auto,routing);
         check(db,{0,0,0},0);check(db,{Side-1,Side-1,0},0);check(db,{17,17,0},0);
         Point l{55555,55555,n+10},r{55556,55555,n+11};
         db.apply(array{l,r});
@@ -110,7 +111,7 @@ int main(int argc,char** argv){
     }
     // A newer tombstone or move must mask every older run even before folding.
     {
-        Native db(dest,2);
+        Native db(dest,2,Layout::Auto,routing);
         for(int i=0;i<8;i++){
             array<Point,2> batch={Point{i%2?-1:42,42,n+27},Point{Side-1-i,15,n+29}};
             db.apply(batch);note(batch);db.checkpoint();
@@ -148,10 +149,10 @@ int main(int argc,char** argv){
         {
             auto child=fork();require(child>=0);
             if(!child){
-                Storage db(high,Backend::Native,2,Layout::Bounded);
+                Storage db(high,Backend::Native,2,Layout::Bounded,routing);
                 db.apply(array{Point{1,2,65535},Point{1,2,65536},Point{1,2,INT_MAX}});
                 db.checkpoint();
-                db.apply(array{Point{-1,0,65536},Point{2,2,INT_MAX}});
+                db.apply(array{Point{-1,0,65536},Point{Side-17,Side-9,INT_MAX}});
                 db.checkpoint();
                 _exit(0); // No destructor or subsequent consolidation.
             }
@@ -160,9 +161,14 @@ int main(int argc,char** argv){
             for(auto& f:fs::directory_iterator(high+"/native"))
                 require(!f.path().filename().string().starts_with("log-"));
         }
-        Native db(high,2);
+        Native db(high,2,Layout::Auto,routing);
         Top got({1,2,0},0);Stats stats;db.search(got,stats);
         require(got.n==1 && got.hits[0].second==65535);
+        // The newer file contains only a deletion and a move to the last cell.
+        // Both must suppress old rows even if routing skips its spatial data.
+        require(stats.candidates==2 && stats.visited==(routing==Routing::Cells?1:2));
+        Top moved({Side-17,Side-9,0},0);db.search(moved,stats);
+        require(moved.n==1 && moved.hits[0].second==INT_MAX);
         db.checkpoint();
         require(db.metrics().files==2);
         db.checkpoint(Checkpoint::Consolidate);
