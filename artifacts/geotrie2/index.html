@@ -75,6 +75,10 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 </div>
 <p class="evidence">The two designs finished <b>within 5% of each other</b> on median nearest-ten time in both 100K-point trials. Both use bounding boxes to skip groups of points, even when a curve determines storage order.</p>
 </section>
+<section><h2>How fine can the grid get?</h2>
+<p class="lead">The method has no fixed minimum cell size.</p>
+<p>Each extra bit per axis halves the grid spacing. With enough bits, the grid can go from miles to inches and beyond. A later GeoTrie2 prototype uses 32 bits per axis for <b>millimeter-scale spacing</b>. That’s grid resolution. Real-world accuracy still depends on the source coordinates.</p>
+</section>
 <section><h2>Inside the tree prototype</h2>
 <ol>
 <li><p><b>Use local coordinates.</b> Each group of up to 64 points has its own scale. Three 16-bit values locate a point within the group.</p></li>
@@ -82,6 +86,7 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <li><p><b>Keep exact answers.</b> When rounding could change the order, compare the original coordinates.</p></li>
 </ol></section>
 <details><summary>Benchmarks &amp; limits</summary>
+<p><b>Resolution vs search radius.</b> Generation 3’s internal grid has roughly 2.1 mm spacing near the center of each projected cube face. Spacing varies across a face. The Generation 1 prototype in the table uses a separate printable address with a finest tier of 3 m. It searches the original coordinates, so that tier doesn’t limit search precision.</p>
 <p><b>One four-way test.</b> GeoTrie2 Generation 1 Hardware Opus, nanoflann 1.5.4, Google S2 0.10 and PostGIS 3.7.1. All four matched exhaustive spherical search on 32 origins with no filter, “coffee” and “shopab”. Three warm-up passes preceded ten timed passes per query. The p99 row shows the 99th percentile.</p>
 <p><b>What the clock includes.</b> Each request went through a local pipe to a persistent Linux client on Apple M4. PostGIS also used a local database socket and prepared SQL with a geography index. These are end-to-end timings for a small synthetic workload.</p>
 <p><b>Footprint.</b> GeoTrie2 counts its static file. PostGIS counts its table and spatial and token indexes. The two in-memory libraries count the global and two term-specific indexes, including point storage. None measures whole-process memory.</p>
