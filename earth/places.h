@@ -22,9 +22,12 @@ inline bool onSphere(const Spot& p) { return std::fabs(p[0] * p[0] + p[1] * p[1]
 struct Plan {
     double bytesPerPlace = 126; // target for the whole index. Cells get what the tree leaves
     bool cells = true, labelCells = true;
-    double share = .125;        // labels on at least this share of places may get cells
-    double work = 1100;         // build effort, in candidates examined per place. At 900
-                                // some space beside roads was left without cells
+    double share = .125;        // labels on at least this share of places are bitmaps in the tree
+    size_t common = 1000;       // labels on at least this many places get cells while space lasts
+    double each = 70, eachLabel = 60; // most bytes of cells per place, and again per common label on it
+    double work = 1600;         // most build effort, in candidates examined per place
+    double worth = .0002;       // expected queries per candidate examined, below which
+                                // space without places is left to the tree
 };
 class Places {
     const Spot* points; size_t n; core::Tree<3> tree;
@@ -43,24 +46,26 @@ public:
         for (size_t i = 0; i < n; i++) if (!onSphere(p[i])) throw std::invalid_argument("place is not a unit vector");
         if (!plan.cells || n < AtlasBuilder::smallest || n > lowbits) return;
         auto spare = [&] { double left = plan.bytesPerPlace * double(n) - double(bytes()) - 65536; return left > 0 ? size_t(left) : 0; };
-        auto build = [&](vector<Site> set, size_t budget) { charts.push_back(std::make_unique<Chart>()); AtlasBuilder(*charts.back(), std::move(set), budget, plan.work).run(); atlases.push_back(charts.back()->view); };
+        auto build = [&](vector<Site> set, size_t budget, const AtlasBuilder::Origins* origins) { charts.push_back(std::make_unique<Chart>()); AtlasBuilder(*charts.back(), std::move(set), budget, plan.work, plan.worth, origins).run(); atlases.push_back(charts.back()->view); };
         const vector<u32> order = tree.order(); auto site = [&](u32 row) { return Site{p[row][0], p[row][1], p[row][2], row}; };
         struct Heavy { size_t count; u32 label; }; vector<Heavy> heavy;
         if (labels && plan.labelCells) {
             size_t total = start ? start[n] : n; vector<u32> c; for (size_t i = 0; i < total; i++) { if (labels[i] >= c.size()) c.resize(labels[i] + 1); c[labels[i]]++; }
-            for (u32 l = 0; l < c.size(); l++) if (c[l] >= AtlasBuilder::smallest && double(c[l]) >= plan.share * double(n)) heavy.push_back({c[l], l});
+            for (u32 l = 0; l < c.size(); l++) if (c[l] >= AtlasBuilder::smallest && c[l] >= plan.common) heavy.push_back({c[l], l});
             std::sort(heavy.begin(), heavy.end(), [](auto& a, auto& b) { return a.count > b.count; });
         }
-        // Common labels need what places cost everything. Empty space gets the rest.
-        constexpr size_t each = 60; size_t room = spare() * 24 / 25, planned = 0; vector<Heavy> chosen; // the directory takes the remainder
-        for (auto& h : heavy) if (size_t want = h.count * each, left = room - std::min(room, n * each + planned); left >= want * 4 / 5) planned += std::min(want, left), chosen.push_back(h);
-        vector<Site> set; set.reserve(n); for (u32 r : order) set.push_back(site(r)); build(std::move(set), room - planned); all = atlases[0];
-        for (auto& h : chosen) {
+        // All places come first, then labels from the largest down while there is room.
+        size_t room = spare() * 24 / 25; // the directory takes the remainder
+        vector<Site> set; set.reserve(n); for (u32 r : order) set.push_back(site(r)); build(std::move(set), heavy.empty() ? room : std::min(room, size_t(plan.each * double(n))), nullptr); all = atlases[0];
+        if (heavy.empty()) return;
+        AtlasBuilder::Origins origins; for (size_t i = 0, step = 1 + n / 200000; i < n; i += step) { Place w = locate(p[order[i]].data()); origins[w.face].push_back({w.a, w.b}); }
+        for (auto& h : heavy) {
+            size_t want = size_t(plan.eachLabel * double(h.count)); if (spare() * 24 / 25 < want) continue;
             vector<u8> has(n); for (size_t i = 0; i < n; i++) for (size_t k = start ? start[i] : i, e = start ? start[i + 1] : i + 1; k < e; k++) has[i] |= labels[k] == h.label;
             set.clear(); for (u32 r : order) if (has[r]) set.push_back(site(r));
-            size_t left = spare() * 24 / 25, want = set.size() * each; if (left < want / 2 || set.size() < AtlasBuilder::smallest) continue;
+            if (set.size() < AtlasBuilder::smallest) continue; // the count includes repeats on one place
             if (chart.size() <= h.label) chart.resize(h.label + 1, none);
-            chart[h.label] = u32(atlases.size()); build(std::move(set), std::min(left, want * 5 / 4)); set = {};
+            chart[h.label] = u32(atlases.size()); build(std::move(set), want, &origins); set = {};
         }
     }
     Places(const Places&) = delete; Places& operator=(const Places&) = delete;

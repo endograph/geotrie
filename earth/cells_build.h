@@ -3,16 +3,18 @@
 // Construction of one atlas. Halve rectangles of each cube face, carrying every
 // point that can be among the ten nearest of some query inside, until the list
 // fits one record. Cells that contain points come first; empty space gets what
-// remains of the byte budget, by expected queries per candidate examined.
+// remains of the byte budget, by expected queries per candidate examined. Given the
+// origins to expect, all cells go in that order, and those without any are left out.
 // Carried over from gen4/opus/build.h.
 namespace earth {
 struct AtlasBuilder {
-    struct List { // candidates of one cell, structure of arrays
+    struct List { // candidates of one cell, structure of arrays; all but `at` may be longer than size()
         vector<double> x, y, z; vector<u32> at; vector<u8> own; // at: position in p; own: lies in the cell
         size_t size() const { return at.size(); }
-        void clear() { x.clear(); y.clear(); z.clear(); at.clear(); own.clear(); }
-        void add(const List& s, size_t i) { x.push_back(s.x[i]); y.push_back(s.y[i]); z.push_back(s.z[i]); at.push_back(s.at[i]); own.push_back(s.own[i]); }
-        void add(const Site& p, u32 i, u8 o) { x.push_back(p.x); y.push_back(p.y); z.push_back(p.z); at.push_back(i); own.push_back(o); }
+        void clear() { at.clear(); }
+        void room(size_t m) { if (x.size() < m) { m += m / 2; x.resize(m); y.resize(m); z.resize(m); own.resize(m); } }
+        void add(const List& s, size_t i) { size_t k = size(); room(k + 1); x[k] = s.x[i]; y[k] = s.y[i]; z[k] = s.z[i]; own[k] = s.own[i]; at.push_back(s.at[i]); }
+        void add(const Site& p, u32 i, u8 o) { size_t k = size(); room(k + 1); x[k] = p.x; y[k] = p.y; z[k] = p.z; own[k] = o; at.push_back(i); }
     };
     struct Cell { u32 face; int da, db; u32 a, b; };  // high da (db) bits of each coordinate
     struct Rect { double a0, a1, b0, b1; };           // bounds on the minor components
@@ -26,9 +28,12 @@ struct AtlasBuilder {
     vector<Node> nodes; vector<u32> drafts;
     vector<std::unique_ptr<List>> pool;
     static constexpr size_t smallest = 256; // points worth an atlas; records must be able to fill up
-    AtlasBuilder(Chart& i, vector<Site> points, size_t budget, double work) : // work: candidates examined per point before giving up
+    // Where searches are expected, as cell addresses by face. For a label this is where
+    // places of any kind are, not only its own. Empty: assume origins resemble the points.
+    using Origins = std::array<vector<std::array<u32, 2>>, 6>; Origins origins; bool aimed; double worth; // least gain for which empty space is refined
+    AtlasBuilder(Chart& i, vector<Site> points, size_t budget, double work, double least, const Origins* o = nullptr) : // work: candidates examined per point before giving up
         ix(i), p(std::move(points)), n(p.size()), lineBudget(budget / lineBytes),
-        maxWork(size_t(work * double(n + std::min<size_t>(n, 200000)))) {}
+        maxWork(size_t(work * double(n + std::min<size_t>(n, 200000)))), origins(o ? *o : Origins{}), aimed(o), worth(least) {}
 #include "geometry.inc"
     // ------------------------------------------------------------- refinement
     vector<u32> stamp;
@@ -42,22 +47,22 @@ struct AtlasBuilder {
     }
     // A list must serve every query in the cell, but each subcell needs less.
     // Keep the union of the subcells' lists.
-    List tight[6]; u32 surveys = 0;
+    List tight[6]; u32 surveys = 0; size_t needed = 0; // points some subcell needs so far
     void survey(const Cell& c, const List& l, int levels) {
-        if (!levels || bottom(c)) { for (u32 i : l.at) stamp[i] = surveys; return; }
+        if (!levels || bottom(c)) { for (u32 i : l.at) needed += stamp[i] != surveys, stamp[i] = surveys; return; }
         int axis = longer(c);
-        for (int s = 0; s < 2; s++) {
+        for (int s = 0; s < 2 && needed <= size_t(maxList); s++) {
             Cell k = half(c, axis, s); if (!reachable(k)) continue;
             List& t = tight[levels]; reduce(k, l, t); survey(k, t, levels - 1);
         }
     }
-    void tighten(const Cell& c, List& l) {
-        ++surveys; survey(c, l, std::min(tightLevels, 5));
+    bool tighten(const Cell& c, List& l) { // false, with l as it was, if too many remain
+        ++surveys; needed = 0; survey(c, l, std::min(tightLevels, 5)); if (needed > size_t(maxList)) return false;
         List& t = tight[0]; t.clear();
         for (size_t i = 0; i < l.size(); i++) if (stamp[l.at[i]] == surveys) t.add(l, i);
-        std::swap(l, t);
+        std::swap(l, t); return true;
     }
-    static bool owns(const List& l) { return std::find(l.own.begin(), l.own.end(), 1) != l.own.end(); }
+    static bool owns(const List& l) { return l.size() && memchr(l.own.data(), 1, l.size()); }
     u32 fresh() { nodes.push_back({{0, 0}, NONE}); return u32(nodes.size() - 1); }
     // Record frame: origin and a power-of-two width that spans the candidates and
     // keeps every query of the cell within maxOffset widths.
@@ -71,14 +76,14 @@ struct AtlasBuilder {
     }
     bool settled(const Cell& c, List& l, const List* parent) { // parent: a longer list to fill up from
         if (l.size() > size_t(maxList) * 4 / 3) return false;
-        spare = l.at; whole = l; tighten(c, l); if (l.size() > size_t(maxList)) return false;
-        if (l.at.empty()) for (size_t i = 0; i < std::min(whole.size(), size_t(maxList)); i++) l.add(whole, i); // no query can land here
+        spare = l.at; if (!tighten(c, l)) return false;
+        if (l.at.empty()) for (size_t i = 0; i < std::min(spare.size(), size_t(maxList)); i++) l.add(p[spare[i]], spare[i], 0); // no query can land here
         if (parent) spare.insert(spare.end(), parent->at.begin(), parent->at.end());
         complete(c, l); double lo[2], w; return l.size() % perLine == 0 && frame(c, l.at.data(), l.size(), lo, w);
     }
     // Fill the last line with other points of the set, nearest first, so that every
     // lane is real. Tree order supplies neighbors when the cell runs out.
-    vector<u32> spare; List whole;
+    vector<u32> spare;
     void complete(const Cell& c, List& l) {
         size_t want = linesFor(l.size()) * size_t(perLine); if (l.size() == want) return;
         ++surveys; for (u32 i : l.at) stamp[i] = surveys;
@@ -94,20 +99,30 @@ struct AtlasBuilder {
         drafts.insert(drafts.end(), l.at.begin(), l.at.end()); return k;
     }
     struct Pending {
-        double gain; u32 node; Cell cell; vector<u32> at;
+        double gain; u32 node; Cell cell; vector<u32> at; size_t from, to; // range of origins inside
         bool operator<(const Pending& o) const { return gain < o.gain; }
     };
     std::priority_queue<Pending> later;
+    // No record of the cell or of any part of it can hold these points: each is too far
+    // from all of the cell for a frame. Splitting would go on for ever, as it did on the
+    // far side of the globe from a city.
+    bool hopeless(const Cell& c, const List& l) const {
+        double from[2], to[2], s[2]; extent(c, from, to);
+        for (u32 i : l.at) if (plane(c.face, p[i], s) && std::max(std::max(from[0] - s[0], s[0] - to[0]), std::max(from[1] - s[1], s[1] - to[1])) <= maxOffset * maxWidth) return false;
+        return true;
+    }
     // Assume origins resemble points: mostly the local ten-neighbor density, plus
     // a tenth spread uniformly.
-    void defer(u32 node, const Cell& c, const List& l) {
+    void defer(u32 node, const Cell& c, const List& l, size_t from = 0, size_t to = 0) {
+        if (hopeless(c, l)) return;
+        if (aimed) { if (to > from) later.push({double(to - from) / double(l.size()), node, c, l.at, from, to}); return; }
         Site k[4]; corners(c, k);
         double area = std::sqrt(dist2(k[0], k[1]) * dist2(k[1], k[2])), worst = DBL_MAX; // bound on d10^2
         vector<double> top;
         for (size_t i = 0; i < l.size(); i++) { double d = 0; for (auto& q : k) d = std::max(d, dist2({l.x[i], l.y[i], l.z[i], 0}, q)); top.push_back(d); }
         if (top.size() >= 10) std::nth_element(top.begin(), top.begin() + 9, top.end()), worst = top[9];
         double mass = 10 * area / (3.14 * worst) + .1 * double(n) * area / 12.6;
-        later.push({mass / double(l.size()), node, c, l.at});
+        later.push({mass / double(l.size()), node, c, l.at, 0, 0});
     }
     // Split along the axis that leaves fewer candidates; kids receive reduced lists.
     int split(const Cell& c, const List& l, List* kid[2], List* other[2]) {
@@ -133,15 +148,16 @@ struct AtlasBuilder {
     }
     void fill() { // empty space, best first
         List in;
-        while (!later.empty() && !spent()) {
-            Pending w = later.top(); later.pop(); if (bottom(w.cell)) continue;
+        while (!later.empty() && !spent() && (aimed || later.top().gain >= worth)) {
+            Pending w = std::move(const_cast<Pending&>(later.top())); later.pop(); if (bottom(w.cell)) continue; // moving keeps its rank
             in.clear(); for (u32 i : w.at) in.add(p[i], i, 0);
             List* kid[2] = {&scratch(0), &scratch(1)}; List* other[2] = {&scratch(2), &scratch(3)};
-            int axis = split(w.cell, in, kid, other);
+            int axis = split(w.cell, in, kid, other), bit = 31 - (axis ? w.cell.db : w.cell.da); auto& o = origins[w.cell.face]; using Skip = std::ptrdiff_t;
+            size_t ends[3] = {w.from, size_t(std::partition(o.begin() + Skip(w.from), o.begin() + Skip(w.to), [&](auto& q) { return !(q[size_t(axis)] >> bit & 1); }) - o.begin()), w.to};
             u32 k0 = fresh(), k1 = fresh(); nodes[w.node] = {{k0, k1}, u32(axis)};
             for (int s = 0; s < 2; s++) {
-                Cell k = half(w.cell, axis, s); if (!reachable(k)) continue;
-                if (settled(k, *kid[s], &in)) nodes[s ? k1 : k0] = leaf(*kid[s]); else defer(s ? k1 : k0, k, *kid[s]);
+                Cell k = half(w.cell, axis, s); if (!reachable(k) || (aimed && ends[s] == ends[s + 1])) continue;
+                if (settled(k, *kid[s], &in)) nodes[s ? k1 : k0] = leaf(*kid[s]); else defer(s ? k1 : k0, k, *kid[s], ends[s], ends[s + 1]);
             }
         }
     }
@@ -229,7 +245,8 @@ struct AtlasBuilder {
         u32 root[6]; for (u32& r : root) r = fresh();
         for (u32 f = 0; f < 6; f++) {
             List all, l; for (size_t i = 0; i < n; i++) all.add(p[i], u32(i), face[i] == f);
-            Cell c{f, 0, 0, 0, 0}; reduce(c, all, l); all = {}; grow(root[f], c, l, nullptr, 1);
+            Cell c{f, 0, 0, 0, 0}; reduce(c, all, l); all = {};
+            if (aimed) defer(root[f], c, l, 0, origins[f].size()); else grow(root[f], c, l, nullptr, 1);
         }
         fill(); later = {}; pool.clear(); stamp = {};
         weight.assign(nodes.size(), 0); lineOf.assign(nodes.size(), none); for (u32 r : root) weigh(r);

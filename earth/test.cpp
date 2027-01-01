@@ -33,7 +33,7 @@ static void check(const string& name, const vector<Spot>& p, const vector<Spot>&
         if (core::dist2<3>(home, x) <= reach) label.push_back(3); for (u32 k = 1; k < 11; k++) if (rng() >> (64 - k) == 0) label.push_back(3 + k); start.push_back(u32(label.size()));
     }
     Plan plan; plan.bytesPerPlace = (rng() % 3 ? 126 : 600) + (rng() % 4 ? 4e5 / double(n) : 0); // small sets need room for whole pages
-    plan.cells = rng() % 8; plan.labelCells = rng() % 4; plan.share = rng() % 2 ? .125 : .02;
+    plan.cells = rng() % 8; plan.labelCells = rng() % 4; plan.share = rng() % 2 ? .125 : .02; plan.common = rng() % 2 ? 1000 : 1; plan.eachLabel = rng() % 2 ? 60 : 15; plan.each = rng() % 2 ? 70 : 30; plan.worth = rng() % 2 ? .0002 : rng() % 2 ? .02 : 0;
     Places e(p.data(), n, label.data(), start.data(), plan); vector<pair<double, u32>> order(n);
     for (auto& c : origins) {
         for (u32 i = 0; i < n; i++) order[i] = {core::dist2<3>(p[i], c), i}; sort(order.begin(), order.end());

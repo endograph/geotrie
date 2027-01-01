@@ -28,7 +28,7 @@ outlive the index. Static, in memory, arm64 only. Distances are on a sphere.
 3. **Tree.** Cells too costly to finish have no record. Those origins, and labels
    without cells, use the [shared tree](../core/README.md).
 
-Labels on at least an eighth of places get cells too, while space lasts. Places off
+Labels on at least 1,000 places get cells too, largest first, while space lasts. Places off
 the unit sphere are refused. Origins off it are answered by the tree.
 
 ## Files

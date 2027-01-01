@@ -24,10 +24,10 @@ constexpr size_t lineBytes = 128; // Apple cache line
 struct Site { double x, y, z; u32 id; }; // a place and its row, for building
 inline double dist2(const Site& a, const Site& b) { double x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return (x * x + y * y) + z * z; }
 struct Free { void operator()(void* p) const { free(p); } };
-struct Block { // page-aligned bytes that count toward the index size
+struct Block { // aligned bytes that count toward the index size, whole pages unless small
     std::unique_ptr<u8, Free> data; size_t size = 0;
     void allocate(size_t bytes) {
-        size = (bytes + 16383) & ~size_t(16383); data.reset(static_cast<u8*>(aligned_alloc(16384, size)));
+        size_t unit = bytes < 1 << 20 ? 128 : 16384; size = (bytes + unit - 1) & ~(unit - 1); data.reset(static_cast<u8*>(aligned_alloc(unit, size)));
         if (!data) throw std::bad_alloc(); memset(data.get(), 0, size);
     }
     const u8* get() const { return data.get(); }

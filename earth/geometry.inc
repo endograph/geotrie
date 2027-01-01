@@ -2,7 +2,7 @@
 // Cell geometry and candidate reduction, carried over from gen4/opus/cells.inc.
 // Included inside struct AtlasBuilder.
     static Rect rect(const Cell& c) {
-        auto at = [](u32 k, int bits) { return (std::ldexp(double(k), 32 - bits) - 0x1p31) / cellScale; };
+        auto at = [](u32 k, int bits) { return (double(k) * double(u64(1) << (32 - bits)) - 0x1p31) / cellScale; };
         return {at(c.a, c.da), at(c.a + 1, c.da), at(c.b, c.db), at(c.b + 1, c.db)};
     }
     static Site lift(u32 face, double a, double b, double m) { // normalize (a,b,m)
@@ -83,6 +83,16 @@
     vector<double> far[4]; vector<float> up[4], down[4]; vector<u32> pick; vector<std::pair<float, u32>> byReach;
     struct Ten { double d[10]; u32 i[10]; Ten() { std::fill(d, d + 10, 1e9); std::fill(i, i + 10, 0u); }
         EARTH_INLINE void add(double v, u32 k) { if (!(v < d[9])) return; int j = 9; while (j && v < d[j - 1]) { d[j] = d[j - 1]; i[j] = i[j - 1]; j--; } d[j] = v; i[j] = k; } };
+    // Ten smallest of m values, first come first kept on ties. Most blocks hold none.
+    static EARTH_INLINE void smallestTen(const double* v, size_t m, Ten& t) {
+        size_t i = 0;
+        for (; i + 8 <= m; i += 8) {
+            float64x2_t a = vminq_f64(vminq_f64(vld1q_f64(v + i), vld1q_f64(v + i + 2)), vminq_f64(vld1q_f64(v + i + 4), vld1q_f64(v + i + 6)));
+            if (vminvq_f64(a) < t.d[9]) for (size_t j = i; j < i + 8; j++) t.add(v[j], u32(j));
+        }
+        for (; i < m; i++) t.add(v[i], u32(i));
+    }
+    vector<double> farthest;
     void reduce(const Cell& cell, const List& in, List& out) {
         size_t m = in.size(); done += m;
         Site c[4]; corners(cell, c);
@@ -93,10 +103,11 @@
             for (size_t i = 0; i < m; i++) { double dx = x[i] - k.x, dy = y[i] - k.y, dz = z[i] - k.z; d[i] = dx * dx + dy * dy + dz * dz; }
         }
         const double* d[4] = {far[0].data(), far[1].data(), far[2].data(), far[3].data()};
-        auto reach = [&](size_t i) { return std::max(std::max(d[0][i], d[1][i]), std::max(d[2][i], d[3][i])); };
+        farthest.resize(m); double* reach = farthest.data(); // to the worst corner
+        for (size_t i = 0; i < m; i++) { double a = d[0][i] > d[1][i] ? d[0][i] : d[1][i], b = d[2][i] > d[3][i] ? d[2][i] : d[3][i]; reach[i] = a > b ? a : b; }
         int sets = m > 10 ? m > 150 ? 5 : 1 : 0; double limit[5][4];
         for (int w = 0; w < sets; w++) { // nearest to the whole cell, then to each corner
-            Ten t; if (w) { for (size_t i = 0; i < m; i++) t.add(d[w - 1][i], u32(i)); } else for (size_t i = 0; i < m; i++) t.add(reach(i), u32(i));
+            Ten t; smallestTen(w ? d[w - 1] : reach, m, t);
             for (int j = 0; j < 4; j++) { double v = 0; for (u32 i : t.i) v = std::max(v, d[j][i]); limit[w][j] = v * rel + abs; }
         }
         pick.clear();
@@ -107,13 +118,12 @@
         }
         Rect r = rect(cell); int ia = axes[cell.face / 2][0], ib = axes[cell.face / 2][1];
         const double* ca = ia == 0 ? x : ia == 1 ? y : z; const double* cb = ib == 0 ? x : ib == 1 ? y : z;
-        out.clear();
-        auto take = [&](size_t i) { out.add(in, i); out.own.back() = in.own[i] & (ca[i] >= r.a0) & (ca[i] < r.a1) & (cb[i] >= r.b0) & (cb[i] < r.b1); };
-        size_t k = pick.size();
+        size_t k = pick.size(), got = 0; out.room(k); out.at.resize(k); double *ox = out.x.data(), *oy = out.y.data(), *oz = out.z.data(); u32* oat = out.at.data(); u8* oown = out.own.data();
+        auto take = [&](size_t i) { ox[got] = x[i]; oy[got] = y[i]; oz[got] = z[i]; oat[got] = in.at[i]; oown[got++] = u8(in.own[i] & (ca[i] >= r.a0) & (ca[i] < r.a1) & (cb[i] >= r.b0) & (cb[i] < r.b1)); };
         if (k > rough || k <= 10) { for (u32 i : pick) take(i); return; }
         done += k * k / 32; // pairwise comparisons, in units of one distance test
         if (k > 64) { // likely dominators first, so that counting stops early
-            byReach.clear(); for (u32 i : pick) byReach.push_back({float(reach(i)), i});
+            byReach.clear(); for (u32 i : pick) byReach.push_back({float(reach[i]), i});
             std::sort(byReach.begin(), byReach.end()); for (size_t i = 0; i < k; i++) pick[i] = byReach[i].second;
         }
         // Single precision relative to the nearest distance, rounded against us.
@@ -141,6 +151,7 @@
             }
             if (count < 10) take(pick[i]);
         }
+        out.at.resize(got);
     }
     // Copies of a site tie everywhere; those with a smaller ID win.
     vector<u32> twin; // site number, or 0 if unique; empty when all points differ
