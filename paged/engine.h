@@ -110,18 +110,24 @@ struct Shard {
         }else stats.hits++;
         return p;
     }
-    void visit(Cell c,Top& t,Stats& s){
+    template<class F> void visitCells(Cell c,Top& t,F& leaf){
         if(c.w==w){
             int i=(c.y-oy)/w*h.grid+(c.x-ox)/w;
+            leaf(i);
+        }else for(auto child:split(c.x,c.y,c.w,t.q)){
+            if(child.lower>t.limit)break;
+            visitCells(child,t,leaf);
+        }
+    }
+    void search(Top& t,Stats& s){
+        ++s.calls;
+        auto leaf=[&](int i){
             for(auto j=offsets[i];j<offsets[i+1];j++){
                 auto& p=load(j,s);
                 for(unsigned k=0;k<p.count;k++)t.add(p.rows[k]);
             }
-        }else for(auto child:split(c.x,c.y,c.w,t.q)){
-            if(child.lower>t.limit)break;
-            visit(child,t,s);
-        }
+        };
+        visitCells({ox,oy,Side/2,0,0},t,leaf);
     }
-    void search(Top& t,Stats& s){++s.calls;visit({ox,oy,Side/2,0,0},t,s);}
 };
 }

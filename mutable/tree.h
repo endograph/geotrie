@@ -171,7 +171,7 @@ template<bool Compact, unsigned Step=0, unsigned Slack=0, bool Pool=false> class
             slots[p.id]={};
         }
     }
-    static void visit(const Node& a,int x,int y,int side,Top& t) {
+    template<class Result> static void visit(const Node& a,int x,int y,int side,Result& t) {
         if(!a.children) {
             for(auto p:a.rows) t.add(p);
             return;
@@ -222,7 +222,7 @@ public:
         Location s=locate(id);
         if(s.node) erase(root,s.node->rows[s.pos],Side);
     }
-    void search(Top& t) const {visit(root,0,0,Side,t);}
+    template<class Result> void search(Result& t) const {visit(root,0,0,Side,t);}
     size_t directoryBytes() const {return blocks.capacity()*sizeof(Block);}
     static size_t rowBytes(const Node& a) {
         size_t total=a.rows.capacity()*sizeof(Point);

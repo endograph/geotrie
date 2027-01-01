@@ -35,3 +35,32 @@ python3 check.py
 ```
 
 The small sanitizer trial checks 1,032 queries per mode against exhaustive scans. The full trial compares 24 probes per mode against all points at the 1 MiB setting, including zero-radius ties and effectively unlimited radii. The scan shares the ranking function but bypasses spatial routing. The Python check compares aggregate ordered result checksums across all four configurations for each workload. The CSV records application page reads, cache hits, region visits, multi-region queries, process peak RSS and summed worker peaks. Verification is outside timed runs.
+
+## Mutable points on a paged snapshot
+
+[Mixed](mixed.h) combines the 1.14 GiB snapshot with three layers.
+
+1. SQLite holds one current record per changed ID. A negative x denotes deletion. The primary key masks superseded snapshot rows using each page's contiguous ID range. A secondary index finds changed points by destination cell. SQLite uses WAL with synchronous FULL, a 2 MiB page cache target and no mmap.
+2. The pooled mutable quadtree holds up to 32,768 current IDs. Each ID maps to one slot by remainder. A collision evicts the previous occupant. Searches rank using the original IDs, including ties. A bit per cell marks potential evictions. On reopen every cell is eligible for disk lookup, so a cold tree is immediately usable without replay.
+3. A second visit to a cell can materialize its current contents. At most 64 cells of up to 2,048 points each are retained, alongside a 1 MiB raw page cache. A reverse ID map invalidates the old cell and coordinates identify the new cell. Queries skip IDs already ranked in the tree. Oversized cells fall back to streaming. A write invalidates the entire affected view, which makes frequent writes to popular cells expensive.
+
+The single owner commits a batch to SQLite before publishing it in memory. Discard the instance and reopen after an error. Keep changes.db and its WAL with the original four immutable files. The files have no snapshot identity check. No simultaneous readers and writers, replication, automatic snapshot compaction or multi-host writes are implemented. The delta grows with distinct changed IDs, including tombstones.
+
+### Results
+
+One synthetic run on the M4. Each block contains 1,000 batches of 64 moves. Half target a random snapshot ID and uniform position. The rest repeatedly move IDs 0–8191 into a dense neighborhood. After each block we issue 1,000 uniform and 1,000 neighborhood searches. Write rates include commits, cache invalidation and the final checkpoint, excluding reads. RAM is process RSS, excluding host file cache.
+
+| Moves | Resident MiB | Extra DB MiB | Moves/s in block | Uniform median µs | Neighborhood median µs |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 7.5 | 0.01 | — | 128.6 | 1.75 |
+| 64,000 | 10.7 | 1.93 | 51,722 | 145.2 | 2.42 |
+| 128,000 | 11.0 | 3.51 | 39,979 | 143.9 | 2.50 |
+| 192,000 | 11.1 | 5.12 | 30,700 | 133.7 | 2.46 |
+| 256,000 | 11.2 | 6.64 | 28,571 | 155.5 | 2.42 |
+| Reopened and probed | 14.3 | 6.64 | — | 136.4 | 2.21 |
+
+At 256,000 moves the tree had evicted 126,346 entries. The largest sampled DB plus WAL was 9.03 MiB. The final uniform p99 was 3.81 ms and neighborhood p99 was 183 µs. The same trace without merged views had a neighborhood median of 78.67 µs. These post-write probes favor reuse.
+
+A separate alternating workload ran 16 neighborhood searches after each 64-move commit. In the second 64,000-move block the cache reduced median search time from 73.08 to 60.38 µs and p99 from 2.80 to 1.80 ms. Combined throughput rose from 11,466 moves and 2,866 queries per second to 14,476 moves and 3,619 queries per second. These rates include wall time for both types of work and checkpointing. They do not establish a sustained rate beyond the tested interval.
+
+Run `sh mixed_test.sh` for 4,936 comparisons with full scans under ASan and UBSan, including eviction, insert, delete, repeated IDs, moves between regions, exact ties, clean reopen and reopening after a committed writer exits without closing. Run `sh mixed.sh` to regenerate [cached](mixed.csv), [control](control.csv) and [alternating](interleaved.csv) measurements. Then run `python3 mixed_check.py` to check ranked result digests against the control and after restart. The large run uses checksums rather than exhaustive scans.
