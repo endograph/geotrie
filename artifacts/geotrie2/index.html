@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>GeoTrie2 — Exact nearby search</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7ef;color:#102c28;font:16px/1.47 system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:0 32px}header{background:#092d29;color:#f7f7ef;position:relative;overflow:hidden}
+header main{position:relative;padding-block:32px}svg{position:absolute;right:-42px;top:-75px;width:390px;opacity:.76}
+h1,h2,p{margin:0}h1{font-size:clamp(40px,6vw,62px);line-height:1.1;letter-spacing:-.065em;font-weight:660}
+h1 em{color:#ccfa76;font-style:normal}
+small,h2,summary{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
+small{display:block;color:#b0cebf;margin-top:9px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;position:relative;margin:38px 0 20px}
+article{border-top:1px solid #698279;padding-top:14px}
+strong{display:block;color:#ccfa76;font-size:clamp(38px,5.2vw,56px);line-height:1.16;letter-spacing:-.06em;font-weight:550;font-variant-numeric:tabular-nums}
+article p{font-weight:580;margin:4px 0;font-size:16px}
+article span,header footer{font-size:13px;color:#bcd3c9}
+section{padding:26px 0;border-bottom:1px solid #c9d2c8}
+h2,summary{color:#306853}
+.lead{font-size:clamp(21px,3vw,29px);line-height:1.29;letter-spacing:-.03em;margin:12px 0 9px;font-weight:600}
+section p{max-width:810px}
+ol{padding:0;margin:14px 0 0;list-style:none;counter-reset:step}
+li{counter-increment:step;display:grid;grid-template-columns:32px 1fr;align-items:baseline}
+li+li{margin-top:10px}
+li:before{content:"0" counter(step);font:13px ui-monospace,monospace;color:#39715b}
+details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margin:12px 0}
+@media(max-width:680px){main{padding-inline:20px}header main{padding-block:23px}svg{right:-115px;width:300px;opacity:.55}.metrics{display:block;margin:25px 0 10px}article{display:grid;grid-template-columns:37% 1fr;align-items:center;padding:12px 0;column-gap:6px}strong{grid-row:1/3;font-size:clamp(27px,8.5vw,38px)}article p{margin:0;font-size:14px}article span{font-size:12px}small{font-size:10px}section{padding:22px 0}li{grid-template-columns:28px 1fr}body{font-size:15px}}
+</style></head>
+<body><header><main>
+<svg viewBox="0 0 400 250" fill="none" aria-hidden="true">
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" stroke="#568075" stroke-width=".8"/></pattern><radialGradient id="fade"><stop offset=".3" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient><mask id="mask"><ellipse cx="220" cy="125" rx="210" ry="120" fill="url(#fade)"/></mask></defs>
+<g mask="url(#mask)"><rect width="400" height="250" fill="url(#grid)"/><g stroke="#96bfa5"><path d="M0 86Q109 47 171 107T400 22M0 98Q109 59 171 119T400 34M0 110Q109 71 171 131T400 46M0 122Q109 83 171 143T400 58M0 134Q109 95 171 155T400 70"/></g><path d="M160 96h96v64h-96z" stroke="#ccfa76" fill="#ccfa76" fill-opacity=".13"/><g fill="#ccfa76"><circle cx="178" cy="105" r="3"/><circle cx="203" cy="132" r="3"/><circle cx="243" cy="113" r="3"/><circle cx="219" cy="152" r="3"/><circle cx="257" cy="139" r="3"/><circle cx="151" cy="118" r="3"/></g></g></svg>
+<h1>GeoTrie<em>2</em></h1><small>Exact nearby search &nbsp; / &nbsp; Research prototype</small>
+<div class="metrics">
+<article><strong>11×</strong><p>faster than nanoflann</p><span>Median · 1M urban points</span></article>
+<article><strong>5.3–5.4×</strong><p>faster than Google S2</p><span>Median · ~100K points, two runs</span></article>
+<article><strong>91%</strong><p>less storage than PostGIS</p><span>Static index · 100K city points</span></article>
+</div>
+<footer>Separate synthetic trials across prototypes. The 11× result was our best urban run.</footer>
+</main></header>
+<main><section><h2>The breakthrough</h2>
+<p class="lead">Work out who could be nearby before anyone asks.</p>
+<p>For each map cell, GeoTrie2 precomputes which places could make the nearest ten from anywhere inside it. A search usually reads one compact list and ranks those places. If the list can’t guarantee the answer, the engine checks the full spatial index.</p>
+</section>
+<section><h2>How it works</h2>
+<ol>
+<li><p><b>Size cells to the data.</b> Split crowded cells until their candidate lists fit in a few cache lines.</p></li>
+<li><p><b>Rank several places at once.</b> SIMD compares packed coordinates in parallel. Close calls go back to the original coordinates for an exact result.</p></li>
+<li><p><b>Filter first.</b> A search for “cafe” uses an index of cafés. Rare terms need only a short list.</p></li>
+</ol></section>
+<details><summary>Benchmarks &amp; limits</summary>
+<p><b>nanoflann 1.5.4.</b> Generation 4 Opus, nearest ten on Apple M4. Median 167 vs 1,833 ns and p99 334 vs 3,625 ns across 10,000 timed calls. Only this trial out of 27 cleared 10× at both percentiles. At 10M urban points the same design reached 3.92× median and 2.02× p99.</p>
+<p><b>Google S2 0.10.</b> Generation 1 Hardware Opus, nearest ten. Median 2.92 vs 15.62 µs and 3.67 vs 19.96 µs. Both adapters included local pipe overhead in the same Linux container, with 64 origins per run.</p>
+<p><b>PostGIS 3.7.</b> Generation 1 Trie Opus used 14.74 bytes per point vs 165.64 for the PostgreSQL table, geography index and token index. The static file omits database features such as transactional updates. This was a storage comparison.</p>
+</details></main></body></html>
