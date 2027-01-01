@@ -190,6 +190,7 @@ The LevelDB rival above does what the original meant to do, without these.
 
 ```sh
 sh test.sh                                           # seconds
+python3 stamp.py                                     # before publishing a change to docs/
 TOKYO=/dir/with/tsvs sh bench.sh find tokyo-streets 1  # under a minute. SHOW=1 prints instead of saving
 TOKYO=/dir/with/tsvs sh all.sh                       # everything in results/, about ten minutes
 python3 report.py > results/report.md
