@@ -10,7 +10,7 @@ int main(int argc,char** argv){
     if(argc!=4)return 2;
     string dir=argv[1],mode=argv[2];
     require(!fs::exists(dir+"/native"));
-    auto db=make_unique<Native>(dir,8,mode=="full"?Layout::Full:Layout::Tiered);
+    auto db=make_unique<Native>(dir,8,mode=="bounded"?Layout::Bounded:mode=="full"?Layout::Full:Layout::Tiered);
     require(gcd(db->baseCount,104729)==1);
     mt19937 rng(42);
     bool continuous=getenv("CONTINUOUS")!=nullptr;
@@ -35,6 +35,7 @@ int main(int argc,char** argv){
         auto start=Clock::now();db->checkpoint();
         double drain=elapsed(start);total+=elapsed(begin);
         auto m=db->metrics();
+        if(mode=="bounded")fprintf(stderr,"interrupts=%llu\n",(unsigned long long)m.interrupts);
         auto hot=probe(*db,true),wide=probe(*db,false);
         sort(times.begin(),times.end());
         uint64_t bytes=0;

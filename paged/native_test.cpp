@@ -4,6 +4,7 @@
 using namespace paged;
 int main(int argc,char** argv){
     require(argc==2);
+    bool bounded=getenv("BOUNDED")!=nullptr;
     string root=argv[1],src=root+"/source",dest=root+"/copy",back=root+"/return";
     fs::create_directory(src);
     build(src,4);
@@ -35,7 +36,7 @@ int main(int argc,char** argv){
     bool conflict=false;
     try{Native wrong(src);}catch(const runtime_error&){conflict=true;}
     require(conflict && !fs::exists(src+"/native"));
-    copyStore(src,dest,Backend::Native);
+    copyStore(src,dest,Backend::Native,bounded?Layout::Bounded:Layout::Auto);
     bool refused=false;
     try{Storage wrong(dest);}catch(const runtime_error&){refused=true;}
     require(refused);
@@ -65,12 +66,16 @@ int main(int argc,char** argv){
     int status;
     require(waitpid(pid,&status,0)==pid && status==0);note(rows);
     // Model a crash during the merge: both the frozen and newer logs survive.
-    auto runs=native_detail::restore(dest+"/native");
+    auto runs=bounded?native_detail::loadParts(dest+"/native"):native_detail::restore(dest+"/native");
     uint64_t epoch=runs.front()->h.epoch;
     // Simulate a new immutable run written before the manifest switch and
     // a retired journal left behind after the previous switch.
-    string orphan=native_detail::runPath(dest+"/native",epoch+1);
-    fs::copy_file(native_detail::runPath(dest+"/native",epoch),orphan);
+    auto runFile=[&](uint64_t gen){
+        return bounded?native_detail::part(dest+"/native",gen,runs.front()->level)
+                      :native_detail::runPath(dest+"/native",gen);
+    };
+    string orphan=runFile(epoch+1);
+    fs::copy_file(runFile(epoch),orphan);
     runs.clear();
     native_detail::File(dest+"/native/log-"+to_string(epoch),O_CREAT|O_EXCL|O_WRONLY);
     {
@@ -111,7 +116,19 @@ int main(int argc,char** argv){
             db.apply(batch);note(batch);db.checkpoint();
             check(db,{42,42,0},0);check(db,{Side-1,15,0},20);
         }
-        require(db.metrics().files>1);
+        require(bounded?db.metrics().files==1:db.metrics().files>1);
+        if(bounded){
+            // Cross multiple four-way merges before draining.
+            array<Point,256> batch;
+            for(int j=0;j<1024;j++){
+                for(auto& p:batch)p={int(rng()%Side),int(rng()%Side),int(rng()%live.size())};
+                batch.back()={j%2?-1:42,42,n+27};
+                db.apply(batch);note(batch);
+                if(j%32==0)check(db,{42,42,0},0);
+            }
+            db.checkpoint();
+            require(db.metrics().files==1);
+        }
         vector<bool> seen(live.size());
         db.eachOverride([&](Point p){
             require(!seen.at(p.id));seen[p.id]=true;
@@ -124,6 +141,20 @@ int main(int argc,char** argv){
         Storage db(back);
         for(int j=0;j<500;j++)check(db,{int(rng()%Side),int(rng()%Side),0},Side*2);
         check(db,{0,0,0},0);check(db,live[n+10],1);
+    }
+    if(bounded){
+        string high=root+"/high";fs::create_directory(high);
+        for(int i=0;i<4;i++)fs::create_hard_link(path(src,i),path(high,i));
+        {
+            Native db(high,2,Layout::Bounded);
+            db.apply(array{Point{1,2,65535},Point{1,2,65536},Point{1,2,INT_MAX}});
+            db.checkpoint();
+            db.apply(array{Point{-1,0,65536},Point{2,2,INT_MAX}});
+            db.checkpoint();
+        }
+        Native db(high,2);
+        Top got({1,2,0},0);Stats stats;db.search(got,stats);
+        require(got.n==1 && got.hits[0].second==65535);
     }
     string legacy=root+"/legacy";fs::create_directory(legacy);
     for(int i=0;i<4;i++)fs::create_hard_link(path(src,i),path(legacy,i));

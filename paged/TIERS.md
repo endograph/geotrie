@@ -43,3 +43,5 @@ Segment output counts logical bytes sent to the segment and manifest writers, in
 Tiering reduced logical segment writes by 84.6% and improved continuous throughput by 70%. It retained a newer million-row run over two million earlier records at generation 48. These stale versions consume disk until a later merge. The tiered maximum reached 473 ms in one trial. P99 misses these rare events. In the checkpointed trial, draining the generation 32 carry took 510 ms versus 135 ms for the full rewrite.
 
 Checkpointed throughput was 1,025,341 versus 540,266 changes/s. With five runs at generation 31, median uniform search took 197 µs versus 159 µs with one full file. Hot searches stayed near 2 µs. Caching, filesystem load and the grouping of checkpoints matter. The final uniform medians changed order between continuous and checkpointed runs, so there is no consistent search-speed win. Future experiments should cap the work per merge and measure reader latency under simultaneous writes.
+
+See [interruptible compaction](BOUNDED.md) for the optional four-way layout and its checkpoint tradeoff.

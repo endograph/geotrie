@@ -5,10 +5,10 @@ from statistics import median
 import sys
 
 answers={}
-for name in sys.argv[1:] or ["sustained-first.csv","sustained.csv","continuous.csv"]:
+for name in sys.argv[1:] or ["sustained-first.csv","sustained.csv","continuous.csv","bounded.csv","bounded-checkpoints.csv"]:
     with Path(__file__).with_name(name).open() as f:
         rows=list(csv.DictReader(f))
-    gens=[48] if name=="continuous.csv" else [8,16,24,31,32,40,47,48]
+    gens=[48] if name in ("continuous.csv","bounded.csv") else [8,16,24,31,32,40,47,48]
     assert len(rows)==6*len(gens)
     print(name)
     for g in gens:
@@ -20,8 +20,8 @@ for name in sys.argv[1:] or ["sustained-first.csv","sustained.csv","continuous.c
             assert int(r["files"])==(g.bit_count() if tier else 1)
             assert int(r["moves"])==65536*g
             assert int(r["stored_B"])==(g if tier else min(g,32))*65536*16+(
-                528+24*g.bit_count() if tier else 24)
-        for mode in ["full","tiered"]:
+                528+24*g.bit_count() if tier else 552 if r["mode"]=="bounded" else 24)
+        for mode in ["bounded" if name.startswith("bounded") else "full","tiered"]:
             group=[r for r in stage if r["mode"]==mode]
             assert sorted(r["round"] for r in group)==["1","2","3"]
             def val(key):

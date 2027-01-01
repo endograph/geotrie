@@ -10,13 +10,13 @@ class Storage {
     unique_ptr<Mixed> sql;
     unique_ptr<Native> native;
 public:
-    explicit Storage(const string& dir,Backend backend=Backend::SQLite,int nativeMiB=8){
+    explicit Storage(const string& dir,Backend backend=Backend::SQLite,int nativeMiB=8,Layout layout=Layout::Auto){
         if(backend==Backend::SQLite){
             if(fs::exists(dir+"/native"))throw runtime_error("native store: select Native or copy to SQLite");
             sql=make_unique<Mixed>(dir);
         }else{
             if(fs::exists(dir+"/changes.db"))throw runtime_error("SQLite store: select SQLite or copy to Native");
-            native=make_unique<Native>(dir,nativeMiB);
+            native=make_unique<Native>(dir,nativeMiB,layout);
         }
     }
     void apply(span<const Point> batch){if(sql)sql->apply(batch);else native->apply(batch);}
@@ -29,7 +29,7 @@ public:
 
 // Offline copy. Open only private copies so checkpoints, schema creation and
 // crash recovery never change the source. The caller must stop source writers.
-inline void copyStore(const string& src,const string& dest,Backend target){
+inline void copyStore(const string& src,const string& dest,Backend target,Layout layout=Layout::Auto){
     require(!fs::exists(dest));
     bool native=fs::is_directory(src+"/native");
     require(native!=fs::exists(src+"/changes.db"));
@@ -50,7 +50,7 @@ inline void copyStore(const string& src,const string& dest,Backend target){
         }
         {
             Storage from(input,native?Backend::Native:Backend::SQLite,native?128:8);
-            Storage to(output,target);
+            Storage to(output,target,8,layout);
             vector<Point> batch;
             from.eachOverride([&](Point p){
                 batch.push_back(p);

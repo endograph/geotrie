@@ -1,6 +1,7 @@
 #pragma once
 #include <sys/mman.h>
 #include <queue>
+#include <functional>
 
 // Included from native.h after the original segment format and writer.
 namespace paged::native_detail {
@@ -17,12 +18,33 @@ struct Run : Segment {
     static uint64_t bits(uint32_t h){
         return (1ULL<<(h&63)) | (1ULL<<((h>>6)&63)) | (1ULL<<((h>>12)&63));
     }
+    // Bounded layout keeps only low words, indexed by the high 16 bits.
+    vector<uint16_t> lows;
+    vector<uint32_t> starts;
     unsigned level;
-    Run(const string& path,unsigned level):Segment(path),level(level){
+    Run(const string& path,unsigned level,bool compact=false,const function<void()>& pause={}):Segment(path),level(level){
         if(!h.count)return;
         size_t words=1;
         while(words<131072 && words*8<h.count)words*=2;
         filter.resize(words);
+        if(compact){
+            Cursor<int> stream(this);
+            lows.reserve(h.count);
+            int prev=-1;
+            while(stream.more()){
+                if(pause && stream.pos%4096==0)pause();
+                int id=stream.get();
+                require(id>prev);
+                prev=id;
+                while(starts.size()<=unsigned(id>>16))starts.push_back(stream.pos);
+                lows.push_back(uint16_t(id));
+                auto x=mix(id);
+                filter[(mix(x)>>15)&(words-1)]|=bits(x);
+                ++stream.pos;
+            }
+            starts.push_back(h.count);
+            return;
+        }
         size_t offset=Segment::offset<int>(0);
         size_t extra=offset%size_t(sysconf(_SC_PAGESIZE));
         length=extra+4*h.count;
@@ -36,11 +58,14 @@ struct Run : Segment {
     }
     ~Run(){if(mapping!=MAP_FAILED)munmap(mapping,length);}
     bool contains(int id)const{
-        if(!h.count || id<ids[0] || id>ids[h.count-1])return false;
+        if(!h.count || id<0 || (ids && (id<ids[0] || id>ids[h.count-1])))return false;
         auto x=mix(id);
         auto mask=bits(x);
-        return (filter[(mix(x)>>15)&(filter.size()-1)]&mask)==mask &&
-               binary_search(ids,ids+h.count,id);
+        if((filter[(mix(x)>>15)&(filter.size()-1)]&mask)!=mask)return false;
+        if(ids)return binary_search(ids,ids+h.count,id);
+        size_t hi=id>>16;
+        return hi+1<starts.size() && binary_search(lows.begin()+starts[hi],
+                                                  lows.begin()+starts[hi+1],uint16_t(id));
     }
 };
 using Runs=vector<shared_ptr<Run>>; // newest first
@@ -73,7 +98,7 @@ inline Runs restore(const string& dir){
 }
 
 // Fold all consecutive occupied levels into one output without intermediate files.
-inline void fold(const string& tmp,uint64_t gen,const Runs& runs,size_t n,const Table& source){
+inline void fold(const string& tmp,uint64_t gen,const Runs& runs,size_t n,const Table& source,const function<void()>& pause={}){
     if(!n){merge(tmp,gen,nullptr,source);return;}
     File out(tmp,O_CREAT|O_TRUNC|O_WRONLY);
     Header h{version,gen,0};
@@ -89,9 +114,12 @@ inline void fold(const string& tmp,uint64_t gen,const Runs& runs,size_t n,const 
     struct Item {Point p;size_t i;};
     auto later=[&](Item a,Item b){return order(a.p)>order(b.p);};
     priority_queue<Item,vector<Item>,decltype(later)> heap(later);
+    size_t work=0;
+    auto tick=[&]{if(pause && ++work%4096==0)pause();};
     auto push=[&](size_t i){
         auto& s=streams[i];
         while(s.more()){
+            tick();
             auto p=s.get();++s.pos;
             if(source.contains(p.id)||shadowed(runs,i,p.id))continue;
             heap.push({p,i});break;
@@ -113,17 +141,24 @@ inline void fold(const string& tmp,uint64_t gen,const Runs& runs,size_t n,const 
     sort(v.begin(),v.end(),[](Point a,Point b){return a.id<b.id;});
     using Id=pair<int,size_t>;
     priority_queue<Id,vector<Id>,greater<Id>> ids;
+    vector<Segment::Cursor<int>> keys;
+    keys.reserve(n);
+    for(size_t i=0;i<n;i++)keys.emplace_back(runs[i].get());
     vector<size_t> pos(n+1);
     auto advance=[&](size_t i){
         size_t k=pos[i]++;
         if(i==n){if(k<v.size())ids.emplace(v[k].id,i);}
-        else if(k<runs[i]->h.count)ids.emplace(runs[i]->ids[k],i);
+        else if(k<runs[i]->h.count){
+            keys[i].pos=k;
+            ids.emplace(runs[i]->ids?runs[i]->ids[k]:keys[i].get(),i);
+        }
     };
     for(size_t i=0;i<=n;i++)advance(i);
     Buffer<int> sorted(out);
     int last=-1;
     uint64_t count=0;
     while(!ids.empty()){
+        tick();
         auto [id,i]=ids.top();ids.pop();advance(i);
         if(last==id)continue;
         sorted.add(id);last=id;++count;

@@ -180,12 +180,13 @@ inline void merge(const string& temp,uint64_t epoch,const Segment* old,const Tab
 }
 }
 #include "tiers.h"
+#include "bounded.h"
 namespace paged {
-enum class Layout { Auto, Full, Tiered };
+enum class Layout { Auto, Full, Tiered, Bounded };
 class Native {
     using Runs=native_detail::Runs;
     shared_ptr<const Runs> runs;
-    bool tiered=false;
+    bool tiered=false,bounded=false;
     uint64_t outputBytes=0,flushes=0;
 
     using Table=native_detail::Table;
@@ -247,7 +248,9 @@ class Native {
         if(failure)rethrow_exception(failure);
         require(!poisoned);
     }
+#include "bounded.inc"
     void publish(const Table& source,const Segment* old,uint64_t generation){
+        if(bounded)return flushPart(source,generation);
         string tmp=dir+"/building";
         if(tiered){
             using namespace native_detail;
@@ -295,6 +298,7 @@ class Native {
     }
     void run(){
         try{
+            if(bounded)return runBounded();
             while(true){
                 unique_lock lock(state);
                 cv.wait(lock,[&]{return stop || frozen;});
@@ -311,7 +315,8 @@ class Native {
     }
     void rotate(){
         unique_lock lock(state);
-        cv.wait(lock,[&]{return failure || !frozen;});check();
+        // Reserve a directory entry for replay if a crash leaves both journals.
+        cv.wait(lock,[&]{return failure || (!frozen && (!bounded || runs->size()<32));});check();
         auto next=make_shared<Table>(capacity,grid);
         frozen=active;active=std::move(next);
         log.reset();logged=0;++epoch;
@@ -337,12 +342,18 @@ public:
         }
         grid.grid=base[0]->h.grid;
         tiered=layout!=Layout::Full;
+        bounded=layout==Layout::Bounded;
+        if(bounded && !fs::exists(dir+"/segment"))native_detail::install(dir,directory,{});
         if(fs::exists(dir+"/segment")){
             uint64_t magic;
             File(dir+"/segment",O_RDONLY).readAt(&magic,sizeof(magic),0);
-            tiered=magic==native_detail::manifestMagic;
-            require(layout==Layout::Auto || tiered==(layout==Layout::Tiered));
-            if(tiered){
+            bounded=magic==native_detail::boundedMagic;
+            tiered=bounded || magic==native_detail::manifestMagic;
+            require(layout==Layout::Auto || layout==(bounded?Layout::Bounded:tiered?Layout::Tiered:Layout::Full));
+            if(bounded){
+                runs=make_shared<Runs>(native_detail::loadParts(dir));
+                if(!runs->empty())epoch=runs->front()->h.epoch;
+            }else if(tiered){
                 runs=make_shared<Runs>(native_detail::restore(dir));
                 epoch=runs->front()->h.epoch;
             }else{
@@ -355,6 +366,13 @@ public:
         // An interrupted publication can leave unreferenced, generated run files.
         for(auto& f:fs::directory_iterator(dir)){
             auto name=f.path().filename().string();
+            if(bounded && (name=="compacting" || name=="flushing" || name=="installing" ||
+                (name.starts_with("part-") && name.find_first_not_of("0123456789-",5)==string::npos))){
+                if(none_of(runs->begin(),runs->end(),[&](auto& r){
+                    return f.path()==native_detail::part(dir,r->h.epoch,r->level);
+                }))fs::remove(f.path());
+                continue;
+            }
             if(!name.starts_with("run-") || name.size()==4 ||
                 name.find_first_not_of("0123456789",4)!=string::npos)continue;
             if(!runs || none_of(runs->begin(),runs->end(),[&](auto& r){
@@ -406,12 +424,13 @@ public:
         lock_guard write(writer);
         if(!active->rows.empty())rotate();
         unique_lock lock(state);
-        cv.wait(lock,[&]{return failure || !frozen;});check();
+        if(bounded){draining=true;cv.notify_all();}
+        cv.wait(lock,[&]{return failure || (!frozen && !draining);});check();
     }
-    struct Metrics {uint64_t bytes,publications;size_t files;};
+    struct Metrics {uint64_t bytes,publications;size_t files;uint64_t interrupts;};
     Metrics metrics(){
         lock_guard lock(state);
-        return {outputBytes,flushes,runs?runs->size():size_t(bool(segment))};
+        return {outputBytes,flushes,runs?runs->size():size_t(bool(segment)),interruptions};
     }
     template<class F> void eachOverride(F emit){
         checkpoint();
