@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
-<div class="banner">an earthy scenario set in the <a href="https://blood-lang.org/">blood multiverse ↗</a></div>
+<div class="banner">an earth tool, in the <a href="https://blood-lang.org/">blood multiverse ↗</a></div>
 <main>
 <header>
 <div class="intro">
@@ -22,29 +22,43 @@
 <nav><a href="#method">How it works ↓</a><a href="#results">Benchmarks ↓</a></nav>
 </div>
 <div class="instrument">
-<div class="planet" aria-hidden="true">
-<img src="earth.jpg" width="1080" height="1080" alt="">
-<svg viewBox="0 0 500 500" fill="none" stroke="currentColor">
-<circle cx="250" cy="250" r="228" stroke-opacity=".38"/>
-<circle cx="250" cy="250" r="236" stroke-dasharray="1 9.3"/>
-<path d="M250 4v36m0 420v36M4 250h36m420 0h36"/>
-<circle cx="478" cy="250" r="3" fill="currentColor"/>
-</svg>
-<canvas></canvas>
+<div class="planet">
+<canvas tabindex="0" role="button" aria-haspopup="dialog" aria-label="Explore interactive Earth"></canvas>
 </div>
-<div class="controls" hidden>
+<div class="controls">
 <div class="transport">
 <button id="replay" title="Replay the cut" aria-label="Replay the cut"><svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 2 6M3 3v6h6"/></svg></button>
+<button id="sound" type="button" aria-label="Impact sound" aria-pressed="false" title="Enable sound and replay">
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7h3l5-4v14l-5-4H2Z"/>
+<path class="mute" d="m13 8 5 5m0-5-5 5"/><path class="waves" d="M13 7a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></svg>
+</button>
 <button id="less" aria-label="Decrease resolution">−</button>
 <output id="grid" aria-label="Grid resolution"></output>
 <button id="more" aria-label="Increase resolution">+</button>
+<button id="cinema" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3l11 7-11 7Z"/></svg>explore</button>
 </div>
 <div class="hint">
-<span>Hover or hold to reveal finer cuts</span>
+<span>Drag to spin · Hover or hold to refine</span>
 </div>
 </div>
+<aside class="volcano-info" aria-label="Volcano details" hidden>
+  <button type="button" aria-label="Previous volcano" hidden>←</button>
+  <div class="volcano-line">
+    <a target="_blank" rel="noopener"></a><span></span>
+  </div>
+  <button type="button" aria-label="Next volcano" hidden>→</button>
+</aside>
 </div>
 </header>
+<dialog id="theater" aria-label="Interactive Earth">
+  <div class="screen">
+    <p role="status">Loading interactive Earth…</p>
+    <button id="exit-cinema" autofocus>← Back</button>
+  </div>
+</dialog>
+<script src="cinema.js"></script>
+<script src="city.js"></script>
+<script src="volcanoes.js"></script>
 <script src="earth-strip.js"></script>
 <script src="hero.js"></script>
 <section id="results">
@@ -131,5 +145,9 @@
 <p><b>Footprint.</b> GeoTrie2 counts its memory-mapped file on disk. PostGIS counts its table and indexes on disk. For nanoflann and Google S2 we counted the global and two term-specific indexes in RAM, including points. The percentage uses unrounded byte totals. It compares index sizes, not total RAM use.</p>
 <p><b>Curve vs tree.</b> In two earlier Apple M4 trials, Curve Opus took 7.71 and 7.83 µs at the median, versus 7.54 and 7.46 µs for Hardware Opus. Each timed ten passes over 32 origins, including local process communication. The prototypes differed in more than layout, so these results don’t isolate the contribution of any one optimization.</p>
 <p><b>Later prototype.</b> In a separate 1M-point urban test, Generation 4 precomputed candidate lists per cell. Its median latency was 167 ns vs 1,833 ns for nanoflann. Only one of 27 trials cleared 10× at both median and p99.</p>
-</details><footer class="end"><a href="#top">GeoTrie2 ↑</a><a href="https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_atmos_2048.jpg">Earth texture · three.js ↗</a></footer>
+</details>
+<details><summary>How the globe estimates your city</summary>
+<p>Cloudflare estimates a city from your IP address. The globe uses the city name and coordinates rounded to the nearest tenth of a degree. GeoTrie2 doesn’t save the estimate or request GPS access. A VPN or mobile network can put the marker in a different city.</p>
+</details>
+<footer class="end"><a href="#top">GeoTrie2 ↑</a><a href="https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_atmos_2048.jpg">Earth texture · three.js ↗</a></footer>
 </main></body></html>

@@ -1,0 +1,255 @@
+header {
+  pointer-events: auto;
+  top: 3.5%;
+  z-index: 6;
+}
+header a {
+  text-decoration: none;
+}
+#label {
+  display: none;
+}
+#chapters {
+  margin-left: auto;
+  display: flex;
+  gap: clamp(12px, 2vw, 40px);
+}
+#chapters button,
+#hold,
+#examples button,
+#contents {
+  border: 0;
+  background: none;
+  color: #ebe9e3;
+  padding: 0;
+  min-height: 36px;
+  border-radius: 0;
+  font: 500 13px system-ui;
+  text-shadow: 0 1px 4px black;
+  backdrop-filter: none;
+}
+#chapters button {
+  position: relative;
+  white-space: nowrap;
+}
+#chapters button::before {
+  content: attr(data-number);
+  color: #aaa;
+  font:
+    10px Menlo,
+    monospace;
+  margin-right: 7px;
+}
+#chapters button::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #ffc064 var(--through, 0%), #ffd99352 0);
+  opacity: 0;
+}
+#chapters [aria-current]::after {
+  opacity: 1;
+}
+#chapters button:hover,
+#chapters [aria-current],
+#chapters [aria-current]::before,
+#contents,
+#hold {
+  color: #ffc064;
+}
+#contents {
+  display: none;
+  margin-left: auto;
+}
+#lesson,
+#hint {
+  position: absolute;
+  left: 5%;
+  bottom: 16%;
+  z-index: 3;
+}
+#hint {
+  font-size: 13px;
+  color: #f9eede;
+  text-shadow: 0 1px 4px black;
+  pointer-events: none;
+}
+#lesson {
+  max-width: min(88vw, 590px);
+  text-shadow: 0 2px 7px black;
+}
+#lesson::before {
+  content: "";
+  position: absolute;
+  inset: -45px -70px;
+  z-index: -1;
+  background: radial-gradient(ellipse at 40% 55%, #04080fd9, transparent 73%);
+  pointer-events: none;
+}
+#prompt {
+  font:
+    clamp(23px, 2.3vw, 39px)/1.19 Georgia,
+    serif;
+  margin: 4px 0 16px;
+  text-wrap: balance;
+}
+#examples,
+#mode {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+#mode {
+  font:
+    11px Menlo,
+    monospace;
+  color: #ffce88;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+#hold {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#examples {
+  gap: 6px;
+}
+#examples button {
+  background: #070d18c7;
+  border: 1px solid #ffffff50;
+  padding: 6px 15px;
+  border-radius: 18px;
+}
+#examples button:hover {
+  border-color: #fff;
+}
+#examples [aria-pressed="true"] {
+  background: #ffd291;
+  color: #15100b;
+  text-shadow: none;
+  border-color: #ffd291;
+}
+body.studying section,
+body.studying #hint,
+body.manual #hint {
+  display: none;
+}
+body:not(.manual) #ink {
+  cursor: ew-resize;
+}
+body:not(.manual) section {
+  bottom: 23%;
+}
+body.cover section {
+  bottom: 32%;
+}
+body.end section {
+  bottom: 22%;
+}
+@media (max-width: 950px) {
+  #contents {
+    display: block;
+  }
+  #contents::after {
+    content: "  ▾";
+  }
+  #chapters {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    padding: 10px 20px;
+    background: #060c17f7;
+    border: 1px solid #ffffff26;
+    border-radius: 16px;
+    min-width: min(240px, 90vw);
+    box-shadow: 0 16px 50px #0007;
+  }
+  #contents[aria-expanded="true"] + #chapters {
+    display: grid;
+    gap: 4px;
+  }
+  #chapters button {
+    text-align: left;
+    min-height: 42px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    top: 2%;
+  }
+  #lesson,
+  #hint {
+    bottom: calc(9% + 96px);
+  }
+  #hint {
+    font-size: 11px;
+  }
+  body:not(.manual) section {
+    bottom: calc(9% + 130px);
+  }
+  body.cover section {
+    bottom: 32%;
+  }
+  #examples button {
+    padding: 5px 11px;
+    font-size: 12px;
+  }
+  #mode {
+    gap: 9px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 520px) {
+  #lesson {
+    bottom: calc(4% + 55px);
+  }
+  body:not(.manual) section {
+    bottom: 24%;
+  }
+  #hint {
+    display: none;
+  }
+  #prompt {
+    font-size: 20px;
+    margin: 0 0 6px;
+  }
+  #chapters {
+    max-height: 70vh;
+    overflow: auto;
+  }
+}
+header em {
+  font: 500 12px system-ui;
+  letter-spacing: normal;
+  color: #ffcb7e;
+  padding-left: 10px;
+}
+header a:hover em {
+  text-decoration: underline;
+}
+@media (max-width: 375px) {
+  header {
+    gap: 6px;
+  }
+  header em {
+    padding-left: 2px;
+  }
+  #contents {
+    font-size: 11px;
+  }
+}
+
+/* The landing page supplies Back in the space used by the film link. */
+.embedded header::before,
+.embedded header a,
+.embedded #full {
+  display: none;
+}
+.embedded header {
+  left: calc(5% + 94px);
+}

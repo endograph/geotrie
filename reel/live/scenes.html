@@ -1,0 +1,160 @@
+<!doctype html>
+<link rel="icon" href="data:," />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>GeoTrie2 • Interactive chapters</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #03060d;
+    color: #fff5db;
+    font: 14px system-ui;
+    overflow: hidden;
+  }
+  canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  header,
+  footer,
+  section {
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  header {
+    top: 5%;
+    letter-spacing: 0.16em;
+    font-size: 12px;
+  }
+  header span {
+    margin-left: auto;
+    color: #ffbf68;
+  }
+  section {
+    bottom: 19%;
+    display: block;
+    pointer-events: none;
+    text-shadow:
+      0 2px 16px black,
+      0 1px 5px black;
+    font:
+      clamp(24px, 3.3vw, 66px)/1.12 "Bodoni 72",
+      Georgia;
+  }
+  b {
+    display: block;
+    color: #ffc05c;
+    font-weight: normal;
+  }
+  footer {
+    bottom: 7%;
+  }
+  button,
+  select {
+    border: 1px solid #ffffff55;
+    border-radius: 30px;
+    padding: 11px 17px;
+    background: #090e18ce;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:first-child {
+    background: #ffbf68;
+    color: #15100b;
+    border: none;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    accent-color: #ffbf68;
+  }
+  small {
+    position: absolute;
+    bottom: 1%;
+    left: 5%;
+    color: #a4a8af;
+    font-size: 10px;
+  }
+  a {
+    color: inherit;
+  }
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 650px) {
+    footer {
+      gap: 6px;
+    }
+    button,
+    select {
+      padding: 9px;
+    }
+    time {
+      display: none;
+    }
+    header {
+      font-size: 10px;
+    }
+  }</style
+><link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="lessons.css" /><canvas id="earth"></canvas
+><canvas id="ink"></canvas>
+<header>
+  <a href="index.html" title="Watch the continuous film"
+    >GEOTRIE2 <em>Film ↗</em></a
+  >
+  <button id="contents" aria-controls="chapters" aria-expanded="false">
+    Scenes
+  </button>
+  <nav id="chapters" aria-label="Jump to a scene and pause"></nav>
+  <span id="label">LIVE EARTH</span>
+</header>
+<aside id="lesson" aria-label="Explore this scene" hidden>
+  <div id="mode">
+    <span id="status"></span><button id="hold">Stay paused</button>
+  </div>
+  <p id="prompt"></p>
+  <div id="examples"></div>
+</aside>
+<div id="hint">Drag the scene to explore · Select a chapter to pause</div>
+<section>
+  <div id="titleLine">Ten out of a million</div>
+  <b id="sub">Loading Earth…</b>
+</section>
+<output id="notice" role="status"></output>
+<footer>
+  <button id="play" disabled>▶ Play</button
+  ><input
+    id="seek"
+    type="range"
+    min="0"
+    max="74"
+    step=".01"
+    value="0"
+    aria-label="Film position"
+  /><time id="clock">00 / 74</time
+  ><select id="city" aria-label="Destination">
+    <option>Cairo</option>
+    <option>Tokyo</option>
+    <option>London</option>
+    <option>New York</option>
+    <option>My area</option></select
+  ><button id="explore">Explore</button> <button id="mute">Mute</button
+  ><button id="full" aria-label="Fullscreen">⛶</button>
+</footer>
+<small
+  >NASA Blue &amp; Black Marble ·
+  <a href="https://s2maps.eu">Sentinel-2 cloudless by EOX</a> · modified
+  Copernicus data 2016 ·
+  <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small
+>
+<script type="module" src="lessons.js"></script>
