@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f7ef;color:#102c28;font:16px/1.47 system-ui,sans-serif}
 main{max-width:940px;margin:auto;padding:0 32px}header{background:#092d29;color:#f7f7ef;position:relative;overflow:hidden}
-header main{position:relative;padding-block:32px}svg{position:absolute;right:-42px;top:-75px;width:390px;opacity:.76}
+header main{position:relative;padding-block:32px}header svg{position:absolute;right:-42px;top:-75px;width:390px;opacity:.76}
 h1,h2,p{margin:0}h1{font-size:clamp(40px,6vw,62px);line-height:1.1;letter-spacing:-.065em;font-weight:660}
 h1 em{color:#ccfa76;font-style:normal}
 small,h2,summary{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
@@ -18,7 +18,7 @@ th:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{paddin
 thead th{font-size:14px;color:#bcd3c9}tbody th{font-weight:450}
 td b{color:#ccfa76}td span{font:11px ui-monospace,monospace;display:block;color:#bcd3c9}
 header footer{font-size:13px;color:#bcd3c9;margin-top:13px}header footer b{color:#ccfa76}
-svg{height:192px;width:308px;top:-52px;right:0}
+header svg{height:192px;width:308px;top:-52px;right:0}
 section{padding:26px 0;border-bottom:1px solid #c9d2c8}
 h2,summary{color:#306853}
 .lead{font-size:clamp(21px,3vw,29px);line-height:1.29;letter-spacing:-.03em;margin:12px 0 9px;font-weight:600}
@@ -28,7 +28,13 @@ li{counter-increment:step;display:grid;grid-template-columns:32px 1fr;align-item
 li+li{margin-top:10px}
 li:before{content:"0" counter(step);font:13px ui-monospace,monospace;color:#39715b}
 details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margin:12px 0}
-@media(max-width:680px){main{padding-inline:20px}header main{padding-block:23px}svg{right:-115px;width:300px;opacity:.55}table{font-size:clamp(11px,3.1vw,15px)}th,td{padding:10px 4px;letter-spacing:-.025em}thead th{font-size:clamp(10px,2.8vw,14px)}th:first-child{width:26%}td span{font-size:10px}caption,header footer{font-size:12px}caption{margin:21px 0 9px}header main{padding-inline:12px}svg{right:-53px;top:-65px;width:220px}small{font-size:10px}section{padding:22px 0}li{grid-template-columns:28px 1fr}body{font-size:15px}}
+@media(max-width:680px){main{padding-inline:20px}header main{padding-block:23px}header svg{right:-115px;width:300px;opacity:.55}table{font-size:clamp(11px,3.1vw,15px)}th,td{padding:10px 4px;letter-spacing:-.025em}thead th{font-size:clamp(10px,2.8vw,14px)}th:first-child{width:26%}td span{font-size:10px}caption,header footer{font-size:12px}caption{margin:21px 0 9px}header main{padding-inline:12px}header svg{right:-53px;top:-65px;width:220px}small{font-size:10px}section{padding:22px 0}li{grid-template-columns:28px 1fr}body{font-size:15px}}
+.layouts{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}
+.layouts article{display:flex;gap:14px;align-items:center;font-size:15px}
+.layouts b{display:block;margin-bottom:3px}
+.layouts svg{flex:none;width:82px;height:82px;color:#186653;background:#e2ecdf;border-radius:6px}
+.evidence{font-size:14px;color:#35544c}
+@media(max-width:760px){.layouts{grid-template-columns:1fr;gap:16px}.layouts svg{width:70px;height:70px}}
 </style></head>
 <body><header><main>
 <svg viewBox="0 0 400 250" fill="none" aria-hidden="true">
@@ -49,9 +55,27 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 </main></header>
 <main><section><h2>The breakthrough</h2>
 <p class="lead">Read less data to find the same ten places.</p>
-<p>GeoTrie2 packs nearby points together and skips whole groups that can’t beat the current tenth place. It only fetches full coordinates for finalists and close calls.</p>
+<p>Once you’ve found ten places within a mile, you can skip any neighborhood that lies entirely beyond that mile. Both GeoTrie2 prototypes use this shortcut, called <b>branch and bound</b>.</p>
+<div class="layouts">
+<article>
+<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+<path d="M22 4v72M40 4v72M58 4v72M4 22h72M4 40h72M4 58h72" stroke="#bfd3c3"/>
+<path d="M13 67H31V49H13V31V13H31V31H49V13H67V31V49H49V67H67" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="13" cy="67" r="4" fill="currentColor"/><circle cx="67" cy="67" r="4" fill="currentColor"/>
+</svg>
+<p><b>Space-filling curve</b>A path visits every cell on a map. Storing points in that order tends to keep neighbors close together in memory.</p>
+</article>
+<article>
+<svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+<g stroke="currentColor" stroke-width="1.6"><rect x="6" y="6" width="68" height="68" rx="3"/><path d="M43 6v68M6 46h37M43 30h31M26 6v40"/><rect x="43" y="30" width="31" height="44" fill="#c1eb80"/></g>
+<g fill="currentColor"><circle cx="13" cy="17" r="2.3"/><circle cx="19" cy="35" r="2.3"/><circle cx="34" cy="28" r="2.3"/><circle cx="35" cy="39" r="2.3"/><circle cx="18" cy="55" r="2.3"/><circle cx="31" cy="64" r="2.3"/><circle cx="53" cy="14" r="2.3"/><circle cx="65" cy="21" r="2.3"/><circle cx="50" cy="48" r="2.3"/><circle cx="63" cy="58" r="2.3"/></g>
+</svg>
+<p><b>Bounding-box tree</b>Nested boxes group nearby points. Searching the closest boxes first helps rule out more distant ones. The table above uses this design.</p>
+</article>
+</div>
+<p class="evidence">The two designs finished <b>within 5% of each other</b> on median nearest-ten time in both 100K-point trials. Both use bounding boxes to skip groups of points, even when a curve determines storage order.</p>
 </section>
-<section><h2>How it works</h2>
+<section><h2>Inside the tree prototype</h2>
 <ol>
 <li><p><b>Use local coordinates.</b> Each group of up to 64 points has its own scale. Three 16-bit values locate a point within the group.</p></li>
 <li><p><b>Skip irrelevant places.</b> Common terms like “coffee” occupy contiguous rows. Rare terms have separate lists or trees.</p></li>
@@ -61,5 +85,6 @@ details{margin:20px 0 38px;font-size:14px}summary{cursor:pointer}details p{margi
 <p><b>One four-way test.</b> GeoTrie2 Generation 1 Hardware Opus, nanoflann 1.5.4, Google S2 0.10 and PostGIS 3.7.1. All four matched exhaustive spherical search on 32 origins with no filter, “coffee” and “shopab”. Three warm-up passes preceded ten timed passes per query. The p99 row shows the 99th percentile.</p>
 <p><b>What the clock includes.</b> Each request went through a local pipe to a persistent Linux client on Apple M4. PostGIS also used a local database socket and prepared SQL with a geography index. These are end-to-end timings for a small synthetic workload.</p>
 <p><b>Footprint.</b> GeoTrie2 counts its static file. PostGIS counts its table and spatial and token indexes. The two in-memory libraries count the global and two term-specific indexes, including point storage. None measures whole-process memory.</p>
+<p><b>Curve vs tree.</b> In two earlier Apple M4 trials, Curve Opus took 7.71 and 7.83 µs at the median, versus 7.54 and 7.46 µs for Hardware Opus. Each timed ten passes over 32 origins, including local process communication. The prototypes differed in more than layout, so these results don’t isolate the contribution of any one optimization.</p>
 <p><b>Later prototype.</b> In a separate 1M-point urban test, Generation 4 precomputed candidate lists per cell. Its median latency was 167 ns vs 1,833 ns for nanoflann. Only one of 27 trials cleared 10× at both median and p99.</p>
 </details></main></body></html>
