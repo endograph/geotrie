@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+dir=$(dirname "$0")
+if [ ! -x "$dir/engine" ] || [ "$dir/engine.cpp" -nt "$dir/engine" ]; then
+    "$dir/prepare"
+fi
+exec "$dir/engine" "$@"
