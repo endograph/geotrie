@@ -1,0 +1,8 @@
+/Users/eleven/dev/geotrie2/gen3/point-astra/tmp/trial.Dd16lnoG/nanoflann.hpp: OK
+atlas n=10 build=0.00s work/pt=6 bytes/pt=1681.6 (records 1638.4 trie 4.8) cells fast=0 exact=6 tree=0 mean list=0.0
+atlas n=11 build=0.00s work/pt=6 bytes/pt=1528.7 (records 1489.5 trie 4.4) cells fast=0 exact=6 tree=0 mean list=0.0
+atlas n=129 build=0.00s work/pt=6 bytes/pt=137.8 (records 127.0 trie 0.4) cells fast=0 exact=6 tree=0 mean list=0.0
+atlas n=4096 build=0.06s work/pt=1200 bytes/pt=23.9 (records 4.0 trie 1.8) cells fast=0 exact=0 tree=603 mean list=0.0
+atlas n=1000000 build=12.63s work/pt=211 bytes/pt=84.8 (records 74.8 trie 1.6) cells fast=155068 exact=23 tree=0 mean list=40.1
+atlas n=1000000 build=16.44s work/pt=660 bytes/pt=99.0 (records 74.7 trie 5.6) cells fast=162343 exact=10 tree=2392 mean list=38.4
+atlas n=1000000 build=0.39s work/pt=0 bytes/pt=23.3 (records 0.0 trie 0.0) cells fast=0 exact=0 tree=0 mean list=0.0
