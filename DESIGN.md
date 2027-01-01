@@ -89,6 +89,8 @@ lengths separately, including rural, coastal and ocean tails, decoder bytes
 and p99 footprint diameter. Test every single-symbol error and adjacent
 unequal swap. Keep global weighting only if it saves a median full symbol
 for real users without lengthening land codes. Otherwise keep scope local.
+*Population weighting tried, and it did not save one:
+[result](experiments/DECISIONS.md#population-weighted-address-prefixes).*
 
 **4. Try Blood on the winning kernel.** [Blood](https://blood-lang.org/)
 describes itself as early pre-alpha. Pin a compiler, port block bounds and
@@ -96,3 +98,5 @@ top-k selection, and compare native and Wasm results to shared vectors.
 Measure mapped-file access, allocations and SIMD against a scalar native
 control. Keep the format language-independent. Defer live writes and
 travel-time ranking until the static reader earns its complexity.
+*Kernel ported, correct but no faster:
+[result](experiments/DECISIONS.md#blood-for-the-search-kernel).*

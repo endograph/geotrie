@@ -94,6 +94,8 @@ noisy. Use repeated trials before drawing architectural conclusions.
 
 [External reference trials](arena/refs/README.md) · S2, nanoflann, Lucene, Redis GEO and PostgreSQL diagnostics.
 
+[Experiments that did not go in](experiments/DECISIONS.md) · A searched curve, population-weighted codes, and Blood.
+
 [Generation 2 results](arena/gen2/RESULTS.md) · [Generation 3 point and region experiments](arena/gen3/MISSION.md)
 
 ## Publishing the explainer

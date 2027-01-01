@@ -1,0 +1,330 @@
+/// Exact nearest ten in 3D over the index core/tree.h builds. Search only, no labels.
+/// Port of Tree<3>::search: same bytes in, same answers out.
+namespace geo
+
+@repr(C) @align(64) @derive(Copy)
+pub struct Node {
+    pub org: [f32; 3], pub exp: [i8; 3], pub count: u8
+    pub first_node: u32, pub first_leaf: u32, pub leaf_mask: u16
+    pub lo: [[u8; 32]; 3], pub hi: [[u8; 32]; 3]
+}
+
+@repr(C) @derive(Copy)
+pub struct Leaf {
+    pub org: [f32; 3], pub exp: [i8; 3], pub count: u8
+    pub at: [[u8; 32]; 3], pub id: [u32; 16]
+}
+
+/// node == NONE: a strip of leaves and no nodes.
+@repr(C) @derive(Copy)
+pub struct Meta { pub center: [f64; 3], pub scale: f64, pub node: u32, pub leaf: u32, pub leaves: u32, pub pad: u32 }
+
+const NONE: u32 = 4294967295
+const BAD_QUERY: u32 = 4294967295
+
+/// Sorted by approximate distance; the true one is in d +- e.
+struct Found {
+    d: [f32; 17], e: [f32; 17], id: [u32; 17], n: u64
+    rest: f32, limit: f32, radius: f32
+}
+
+/// The ten best by true distance, ties to the lower row.
+struct Exact { q: [f64; 3], r2: f64, unit: f64, d: [f64; 10], id: [u32; 10], n: u64, limit: f32 }
+
+@inline(always) fn pow2(e: i8) -> f32 { std.f32.from_bits((e.to_i32() + 127).to_u32() << 23) }
+
+/// a + b * c, rounded twice. Wasm has no fused version. The slack in scan and bounds covers it.
+@inline(always) fn madd(a: simd<f32, 4>, b: simd<f32, 4>, c: simd<f32, 4>) -> simd<f32, 4> {
+    a + b * c
+}
+
+/// Lanes i to i + 3 of sixteen little-endian u16, widened. i is a multiple of 4.
+@inline(always) fn four(x: [u8; 32], i: u64) -> simd<f32, 4> {
+    let v = std.simd.u8x16.load_slice(x, i / 8 * 16)
+    let pick = if i % 8 == 0 {
+        std.simd.u8x16.from_array([0, 1, 255, 255, 2, 3, 255, 255, 4, 5, 255, 255, 6, 7, 255, 255])
+    } else {
+        std.simd.u8x16.from_array([8, 9, 255, 255, 10, 11, 255, 255, 12, 13, 255, 255, 14, 15, 255, 255])
+    }
+    std.simd.u32x4.from_u8_bits(std.simd.u8x16.swizzle(v, pick)).to_f32()
+}
+
+@inline(always) fn dist2(points: [f64], row: u32, q: [f64; 3]) -> f64 {
+    let p = row.to_u64() * 3
+    let x = points[p] - q[0]
+    let y = points[p + 1] - q[1]
+    let z = points[p + 2] - q[2]
+    0.0 + x * x + y * y + z * z
+}
+
+@inline(always) fn up(x: f64) -> f32 {
+    if x < 1e30 { std.f32.next_up(x.to_f32()) } else { std.f32.INFINITY }
+}
+
+trait Out {
+    fn bound(o: Self) -> f32
+    fn add(mut o: Self, points: [f64], d: f32, e: f32, id: u32)
+    fn tighten(mut o: Self)
+}
+
+impl Out for Found {
+    @inline(always) fn bound(o: Found) -> f32 { o.limit }
+    @inline(always) fn add(mut o: Found, points: [f64], v: f32, err: f32, i: u32) {
+        let k = o.n
+        if k == 16 {
+            if v >= o.d[15] {
+                o.rest = std.f32.min(o.rest, v - err)
+                return
+            }
+            o.rest = std.f32.min(o.rest, o.d[15] - o.e[15])
+            k = 15
+        } else {
+            o.n = k + 1
+        }
+        while k > 0 && v < o.d[k - 1] {
+            o.d[k] = o.d[k - 1]
+            o.e[k] = o.e[k - 1]
+            o.id[k] = o.id[k - 1]
+            k -= 1
+        }
+        o.d[k] = v
+        o.e[k] = err
+        o.id[k] = i
+    }
+    @inline(always) fn tighten(mut o: Found) {
+        if o.n < 10 { return }
+        let t: f32 = 0.0
+        for i in 0..10 { t = std.f32.max(t, o.d[i] + o.e[i]) }
+        o.limit = std.f32.min(o.radius, t * 1.0000002384185791)
+    }
+}
+
+impl Out for Exact {
+    @inline(always) fn bound(o: Exact) -> f32 { o.limit }
+    fn add(mut o: Exact, points: [f64], v: f32, err: f32, i: u32) {
+        o.offer(dist2(points, i, o.q), i)
+    }
+    fn tighten(mut o: Exact) {
+        let worst = if o.n == 10 { o.d[9] } else { std.f64.MAX }
+        o.limit = up(std.f64.min(o.r2, worst) * o.unit * 1.0000000000009095)
+    }
+}
+
+fn Exact.offer(mut o: Exact, v: f64, i: u32) {
+    if !(v <= o.r2) { return }
+    if o.n == 10 {
+        if !(v < o.d[9] || (v == o.d[9] && i < o.id[9])) { return }
+    } else {
+        o.n += 1
+    }
+    let k = o.n - 1
+    while k > 0 && (v < o.d[k - 1] || (v == o.d[k - 1] && i < o.id[k - 1])) {
+        o.d[k] = o.d[k - 1]
+        o.id[k] = o.id[k - 1]
+        k -= 1
+    }
+    o.d[k] = v
+    o.id[k] = i
+}
+
+@inline(always) fn offset(q: f64, org: f32, s: f32) -> simd<f32, 4> {
+    std.simd.f32x4.splat(((q - org.to_f64()) / s.to_f64()).to_f32())
+}
+
+@inline(always) fn scan<O: Out>(l: Leaf, points: [f64], q: [f64; 3], mut out: O) {
+    let sx = pow2(l.exp[0])
+    let sy = pow2(l.exp[1])
+    let sz = pow2(l.exp[2])
+    let noise = (sx * sx + sy * sy + sz * sz) * 0.31
+    let ox = offset(q[0], l.org[0], sx)
+    let oy = offset(q[1], l.org[1], sy)
+    let oz = offset(q[2], l.org[2], sz)
+    let tx = std.simd.f32x4.splat(sx)
+    let ty = std.simd.f32x4.splat(sy)
+    let tz = std.simd.f32x4.splat(sz)
+    let nn = std.simd.f32x4.splat(noise)
+    let rel = std.simd.f32x4.splat(0.00000095367431640625)
+    let twice = std.simd.f32x4.splat(2.0 * noise.sqrt())
+    let lim = std.simd.f32x4.splat(out.bound())
+    let d: [f32; 16] = [0.0; 16]
+    let e: [f32; 16] = [0.0; 16]
+    let pick: u32 = 0
+    for j in 0..4 {
+        let i = j * 4
+        let x = (four(l.at[0], i) - ox) * tx
+        let y = (four(l.at[1], i) - oy) * ty
+        let z = (four(l.at[2], i) - oz) * tz
+        let g = madd(madd(x * x, y, y), z, z)
+        let w = madd(madd(nn, rel, g), twice, g.sqrt())
+        g.store_slice(mut d, i)
+        w.store_slice(mut e, i)
+        pick |= (g - w <= lim).bitmask() << i.to_u32()
+    }
+    pick &= (1 << l.count.to_u32()) - 1
+    if pick == 0 { return }
+    while pick != 0 {
+        let i = pick.trailing_zeros().to_u64()
+        out.add(points, d[i], e[i], l.id[i])
+        pick &= pick - 1
+    }
+    out.tighten()
+}
+
+/// Lower bounds for the children, as sortable keys with the lane in the low bits.
+@inline(always) fn bounds(t: Node, q: [f64; 3]) -> [simd<u32, 4>; 4] {
+    let zero = std.simd.f32x4.splat(0.0)
+    let sum = [zero, zero, zero, zero]
+    let slack = std.simd.f32x4.splat(0.015625)
+    for a in 0..3 {
+        let s = pow2(t.exp[a])
+        let step = std.simd.f32x4.splat(s)
+        let o = offset(q[a], t.org[a], s)
+        for i in 0..4 {
+            let v = (four(t.lo[a], i * 4) - o).max(o - four(t.hi[a], i * 4)).max(slack)
+            let w = (v - slack) * step
+            sum[i] = madd(sum[i], w, w)
+        }
+    }
+    [key(sum[0], 0, t.count), key(sum[1], 4, t.count), key(sum[2], 8, t.count), key(sum[3], 12, t.count)]
+}
+
+@inline(always) fn key(sum: simd<f32, 4>, first: u32, count: u8) -> simd<u32, 4> {
+    let lane = std.simd.u32x4.from_array([first, first + 1, first + 2, first + 3])
+    let bits = (sum * std.simd.f32x4.splat(0.999996185302734375)).to_bits()
+    let k = (bits & std.simd.u32x4.splat(4294967280)) | lane
+    std.simd.u32x4.select(lane < std.simd.u32x4.splat(count.to_u32()), k, std.simd.u32x4.splat(NONE))
+}
+
+/// Smallest key above `after`.
+@inline(always) fn next(k: [simd<u32, 4>; 4], after: u32) -> u32 {
+    let a = std.simd.u32x4.splat(after)
+    let none = std.simd.u32x4.splat(NONE)
+    let m0 = std.simd.u32x4.select(k[0] > a, k[0], none)
+    let m1 = std.simd.u32x4.select(k[1] > a, k[1], none)
+    let m2 = std.simd.u32x4.select(k[2] > a, k[2], none)
+    let m3 = std.simd.u32x4.select(k[3] > a, k[3], none)
+    m0.min(m1).min(m2.min(m3)).reduce_min()
+}
+
+fn walk<O: Out>(nodes: [Node], leaves: [Leaf], points: [f64], index: u32, q: [f64; 3], mut out: O) {
+    let t = nodes[index.to_u64()]
+    let keys = bounds(t, q)
+    let mask = t.leaf_mask.to_u32()
+    let k = keys[0].min(keys[1]).min(keys[2].min(keys[3])).reduce_min()
+    while k != NONE && std.f32.from_bits(k & 4294967280) <= out.bound() {
+        let lane = k & 15
+        let below = (1 << lane) - 1
+        if (mask >> lane) & 1 == 1 {
+            scan(leaves[(t.first_leaf + (mask & below).popcount()).to_u64()], points, q, mut out)
+        } else {
+            walk(nodes, leaves, points, t.first_node + (~mask & below).popcount(), q, mut out)
+        }
+        k = next(keys, k)
+    }
+}
+
+@inline(always) fn run<O: Out>(nodes: [Node], leaves: [Leaf], points: [f64], m: Meta, q: [f64; 3], mut out: O) {
+    if m.node != NONE {
+        walk(nodes, leaves, points, m.node, q, mut out)
+        return
+    }
+    for i in m.leaf..m.leaf + m.leaves { scan(leaves[i.to_u64()], points, q, mut out) }
+}
+
+fn exact(q: [f64; 3], r2: f64, unit: f64, limit: f32) -> Exact {
+    Exact { q: [q[0], q[1], q[2]], r2, unit, d: [0.0; 10], id: [0; 10], n: 0, limit }
+}
+
+@inline(always) fn emit(x: Exact, mut out: [u32]) -> u32 {
+    for i in 0..x.n { out[i] = x.id[i] }
+    x.n.to_u32()
+}
+
+/// Close calls: only overlapping groups, and hits near the radius, need doubles.
+@cold fn settle(nodes: [Node], leaves: [Leaf], points: [f64], m: Meta, f: Found, s: [f64; 3], q: [f64; 3], r2: f64, under: f32, mut out: [u32]) -> u32 {
+    if !(f.rest > f.limit) {
+        let x = exact(q, r2, m.scale * m.scale, f.radius)
+        // Walk in scaled space, rank by the caller's doubles.
+        run(nodes, leaves, points, m, s, mut x)
+        return emit(x, mut out)
+    }
+    let low: [f32; 17] = [std.f32.INFINITY; 17]
+    let b = f.n
+    while b > 0 {
+        b -= 1
+        low[b] = std.f32.min(low[b + 1], f.d[b] - f.e[b])
+    }
+    let got: u64 = 0
+    let i: u64 = 0
+    while i < f.n && got < 10 {
+        let top = f.d[i] + f.e[i]
+        let j = i + 1
+        while j < f.n && low[j] <= top {
+            top = std.f32.max(top, f.d[j] + f.e[j])
+            j += 1
+        }
+        if j == i + 1 && top < under {
+            out[got] = f.id[i]
+            got += 1
+        } else {
+            let g = exact(q, r2, 1.0, 0.0)
+            for k in i..j { g.offer(dist2(points, f.id[k], q), f.id[k]) }
+            for k in 0..g.n {
+                if got < 10 {
+                    out[got] = g.id[k]
+                    got += 1
+                }
+            }
+        }
+        i = j
+    }
+    got.to_u32()
+}
+
+@cold fn sweep(leaves: [Leaf], points: [f64], m: Meta, q: [f64; 3], r2: f64, mut out: [u32]) -> u32 {
+    let x = exact(q, r2, 1.0, 0.0)
+    for i in m.leaf..m.leaf + m.leaves {
+        let l = leaves[i.to_u64()]
+        for k in 0..l.count.to_u64() { x.offer(dist2(points, l.id[k], q), l.id[k]) }
+    }
+    emit(x, mut out)
+}
+
+/// Up to ten rows with dist2 <= r2, in (dist2, row) order. Returns how many, or BAD_QUERY for NaN.
+@export("geo_search3")
+pub fn search3(nodes: [Node], leaves: [Leaf], points: [f64], m: Meta, q: [f64], r2: f64, mut out: [u32]) -> u32 {
+    if !(r2 >= 0.0) { return 0 }
+    let p = [q[0], q[1], q[2]]
+    let s = [(p[0] - m.center[0]) * m.scale, (p[1] - m.center[1]) * m.scale, (p[2] - m.center[2]) * m.scale]
+    if s[0] != s[0] || s[1] != s[1] || s[2] != s[2] { return BAD_QUERY }
+    let far = std.f64.max(std.f64.max(s[0].abs(), s[1].abs()), s[2].abs())
+    if !(far < 1048576.0) { return sweep(leaves, points, m, p, r2, mut out) }
+    let r = r2 * (m.scale * m.scale)
+    let radius = up(r)
+    // One step below r, as nextafter(r, 0).
+    let rf = r.to_f32()
+    let under = if !(r < 1e30) { std.f32.MAX } else if rf > 0.0 { std.f32.from_bits(rf.to_bits() - 1) } else { 0.0 }
+    let f = Found { d: [0.0; 17], e: [0.0; 17], id: [0; 17], n: 0, rest: std.f32.INFINITY, limit: radius, radius }
+    run(nodes, leaves, points, m, s, mut f)
+    // Accept only hits surely inside the radius and surely before every later one.
+    let top: f32 = -1.0
+    let got: u64 = 0
+    let sure = true
+    let i: u64 = 0
+    while i < f.n && sure {
+        let lo = f.d[i] - f.e[i]
+        let hi = f.d[i] + f.e[i]
+        if lo <= f.radius {
+            if got > 0 { sure = lo > top }
+            if got < 10 && sure {
+                sure = hi < under
+                top = std.f32.max(top, hi)
+                out[got] = f.id[i]
+                got += 1
+            }
+        }
+        i += 1
+    }
+    if got > 0 && f.rest <= top { sure = false }
+    if sure { got.to_u32() } else { settle(nodes, leaves, points, m, f, s, p, r2, under, mut out) }
+}
