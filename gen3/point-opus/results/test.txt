@@ -1,0 +1,18 @@
+shard 0 PASS: 67707 queries, key error 87% of allowance, fast 17923 (4972 refined), rows 8/12/16/24 9342/6474/1232/875, inline 3863, exact or tree 49784, slowest build 0.09s one site n=2000
+share PASS: 104786 containments, 104271 points in windows
+shard 1 PASS: 67690 queries, key error 88% of allowance, fast 18384 (5176 refined), rows 8/12/16/24 9419/7047/1031/887, inline 3484, exact or tree 49306, slowest build 0.10s one site n=2000
+shard 1 PASS: 9673 queries, key error 88% of allowance, fast 5963 (1190 refined), rows 8/12/16/24 1440/3681/512/330, inline 786, exact or tree 3710, slowest build 0.65s lattice n=12000
+shard 0 PASS: 9674 queries, key error 86% of allowance, fast 5954 (1155 refined), rows 8/12/16/24 1493/3598/526/337, inline 766, exact or tree 3720, slowest build 0.65s lattice n=12000
+shard 2 PASS: 67703 queries, key error 89% of allowance, fast 18188 (4989 refined), rows 8/12/16/24 9305/6817/1226/840, inline 3461, exact or tree 49515, slowest build 0.09s one site n=2000
+shard 2 PASS: 9678 queries, key error 87% of allowance, fast 5988 (1111 refined), rows 8/12/16/24 1431/3768/534/255, inline 773, exact or tree 3690, slowest build 0.64s lattice n=12000
+shard 3 PASS: 67712 queries, key error 88% of allowance, fast 17914 (4959 refined), rows 8/12/16/24 9264/6532/1147/971, inline 3752, exact or tree 49798, slowest build 0.09s one site n=2000
+shard 3 PASS: 9671 queries, key error 87% of allowance, fast 5978 (1153 refined), rows 8/12/16/24 1502/3739/466/271, inline 782, exact or tree 3693, slowest build 0.66s fine lattice n=12000
+shard 1 PASS: 9668 queries, key error 88% of allowance, fast 5788 (1033 refined), rows 8/12/16/24 1423/3593/474/298, inline 806, exact or tree 3880, slowest build 1.47s fine lattice n=30000
+shard 0 PASS: 9672 queries, key error 87% of allowance, fast 5705 (966 refined), rows 8/12/16/24 1418/3570/444/273, inline 804, exact or tree 3967, slowest build 1.50s fine lattice n=30000
+shard 4 PASS: 58018 queries, key error 88% of allowance, fast 12650 (3441 refined), rows 8/12/16/24 7755/3733/755/407, inline 2747, exact or tree 45368, slowest build 0.07s cluster+background n=300
+shard 5 PASS: 58036 queries, key error 88% of allowance, fast 11793 (3230 refined), rows 8/12/16/24 7288/3418/618/469, inline 2541, exact or tree 46243, slowest build 0.06s meridian n=300
+shard 2 PASS: 9676 queries, key error 88% of allowance, fast 5782 (1007 refined), rows 8/12/16/24 1447/3583/485/267, inline 822, exact or tree 3894, slowest build 1.42s fine lattice n=30000
+shard 4 PASS: 9679 queries, key error 88% of allowance, fast 5930 (1620 refined), rows 8/12/16/24 1672/3198/519/541, inline 763, exact or tree 3749, slowest build 1.05s one site n=2000
+shard 3 PASS: 9679 queries, key error 86% of allowance, fast 5739 (1007 refined), rows 8/12/16/24 1441/3586/493/219, inline 809, exact or tree 3940, slowest build 1.25s cluster n=30000
+shard 5 PASS: 9685 queries, key error 88% of allowance, fast 5903 (1575 refined), rows 8/12/16/24 1610/3365/503/425, inline 751, exact or tree 3782, slowest build 0.86s one site n=2000
+all shards passed

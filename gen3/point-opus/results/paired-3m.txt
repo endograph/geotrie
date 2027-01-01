@@ -1,0 +1,6 @@
+sphere  0            mean  384.7  >125ns  98.8%  median p50  375 ( 5.3x) p99  875 ( 8.8x)  p50 375 292  p99 875 541
+sphere  atlas        mean  286.7  >125ns  97.3%  median p50  291 ( 6.9x) p99  500 (15.4x)  p50 291 208  p99 500 375
+sphere  nano16       mean 2307.2  >125ns 100.0%  median p50 2000 ( 1.0x) p99 7708 ( 1.0x)  p50 2000 1875  p99 7708 3667
+roads   0            mean  257.2  >125ns  88.5%  median p50  250 ( 5.7x) p99  541 ( 8.6x)  p50 208 250  p99 417 541
+roads   atlas        mean  212.3  >125ns  84.7%  median p50  208 ( 6.8x) p99  375 (12.4x)  p50 208 208  p99 375 375
+roads   nano16       mean 1536.2  >125ns 100.0%  median p50 1416 ( 1.0x) p99 4667 ( 1.0x)  p50 1416 1292  p99 4667 2084

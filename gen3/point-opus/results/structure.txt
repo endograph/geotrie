@@ -1,0 +1,24 @@
+== stat 100000 0 77
+n=100000 build=1.48s work=859 B/pt: total 30.3 working set 18.9 fast path 21.4 = rows 12.3 (cells with points 10.9) records 5.8 directory 3.2 | cells rows=40594 (8:13618 12:26497 16:371 24:108) exact=0 tree=0 runs/cell 3.5
+  sphere similar origins: touched 2.1 MB (directory 0.3 records 0.6 rows 1.2)  loads before rows 2.43  rows 8/12/16/24 14.4 84.6 1.0 0.0%  runs 3.8  refined 0.058% exact 0.000% tree 0.000%
+  sphere uniform origins: touched 2.1 MB (directory 0.3 records 0.6 rows 1.2)  loads before rows 2.43  rows 8/12/16/24 14.4 84.6 1.0 0.0%  runs 3.8  refined 0.057% exact 0.000% tree 0.000%
+== stat 100000 1 77
+n=100000 build=1.96s work=1148 B/pt: total 40.7 working set 25.3 fast path 29.9 = rows 17.0 (cells with points 14.1) records 6.4 directory 6.5 | cells rows=43964 (8:16708 12:26281 16:645 24:330) exact=0 tree=0 runs/cell 3.6
+  urban  similar origins: touched 2.9 MB (directory 0.6 records 0.6 rows 1.6)  loads before rows 3.87  rows 8/12/16/24 17.0 82.0 0.9 0.1%  runs 3.7  refined 0.109% exact 0.000% tree 0.000%
+  urban  uniform origins: touched 0.7 MB (directory 0.2 records 0.1 rows 0.4)  loads before rows 2.01  rows 8/12/16/24 18.1 80.2 1.4 0.4%  runs 3.8  refined 0.101% exact 0.000% tree 0.000%
+== stat 100000 2 77
+n=100000 build=2.65s work=1800 B/pt: total 96.0 working set 12.7 fast path 24.7 = rows 17.3 (cells with points 10.2) records 3.2 directory 4.0 | cells rows=34583 (8:10400 12:1407 16:1825 24:20951) exact=1827 tree=2166 runs/cell 2.4
+  roads  similar origins: touched 1.2 MB (directory 0.1 records 0.0 rows 1.0)  loads before rows 2.18  rows 8/12/16/24 89.6 10.4 0.0 0.0%  runs 1.2  refined 0.267% exact 0.004% tree 0.000%
+  roads  uniform origins: touched 2.4 MB (directory 0.4 records 0.3 rows 1.7)  loads before rows 1.31  rows 8/12/16/24 62.8 5.3 3.3 11.0%  runs 2.0  refined 63.132% exact 17.573% tree 0.000%
+== stat 1000000 0 77
+n=1000000 build=6.37s work=546 B/pt: total 20.8 working set 12.2 fast path 12.5 = rows 10.7 (cells with points 10.4) records 1.3 directory 0.5 | cells rows=80412 (8:425 12:2474 16:15223 24:62290) exact=0 tree=0 runs/cell 4.1
+  sphere similar origins: touched 12.2 MB (directory 0.5 records 1.3 rows 10.4)  loads before rows 3.00  rows 8/12/16/24 0.0 0.8 15.9 83.4%  runs 4.3  refined 0.104% exact 0.000% tree 0.000%
+  sphere uniform origins: touched 12.2 MB (directory 0.5 records 1.3 rows 10.4)  loads before rows 3.00  rows 8/12/16/24 0.0 0.8 15.8 83.4%  runs 4.3  refined 0.109% exact 0.000% tree 0.000%
+== stat 1000000 1 77
+n=1000000 build=7.67s work=708 B/pt: total 22.8 working set 13.3 fast path 14.0 = rows 11.9 (cells with points 11.3) records 1.4 directory 0.7 | cells rows=80612 (8:762 12:3414 16:14709 24:61727) exact=0 tree=0 runs/cell 4.3
+  urban  similar origins: touched 13.3 MB (directory 0.7 records 1.3 rows 11.4)  loads before rows 4.55  rows 8/12/16/24 0.0 1.1 13.7 85.2%  runs 4.4  refined 0.139% exact 0.000% tree 0.000%
+  urban  uniform origins: touched 1.8 MB (directory 0.1 records 0.2 rows 1.5)  loads before rows 2.01  rows 8/12/16/24 0.3 1.6 13.6 84.4%  runs 4.5  refined 0.114% exact 0.000% tree 0.000%
+== stat 1000000 2 77
+n=1000000 build=13.29s work=1080 B/pt: total 88.4 working set 12.3 fast path 25.0 = rows 21.7 (cells with points 10.2) records 1.2 directory 2.2 | cells rows=215427 (8:13774 12:109002 16:29302 24:63349) exact=24739 tree=4330 runs/cell 1.6
+  roads  similar origins: touched 11.9 MB (directory 1.6 records 0.1 rows 10.2)  loads before rows 2.96  rows 8/12/16/24 8.4 90.7 0.8 0.1%  runs 1.1  refined 0.273% exact 0.003% tree 0.000%
+  roads  uniform origins: touched 9.1 MB (directory 1.3 records 0.7 rows 7.1)  loads before rows 1.25  rows 8/12/16/24 63.5 6.2 5.2 2.4%  runs 1.8  refined 75.020% exact 22.759% tree 0.000%
